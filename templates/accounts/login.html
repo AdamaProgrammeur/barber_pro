@@ -5,7 +5,7 @@
 {% block content %}
 <div>
     <h2 class="auth-title">Connexion à votre salon</h2>
-    <p class="auth-subtitle">Connectez-vous pour gérer vos clients, services et paiements.</p>
+    <p class="auth-subtitle">Connectez-vous pour accéder aux fonctions de votre rôle.</p>
 
     <form id="loginForm" class="d-grid gap-2">
         {% csrf_token %}
@@ -56,6 +56,7 @@ async function completeLogin(data) {
     localStorage.removeItem("salon_block_message");
     localStorage.removeItem("salon_nom");
     localStorage.removeItem("username");
+    localStorage.removeItem("barberpro_role");
 
     localStorage.setItem("access_token", data.access);
     localStorage.setItem("refresh_token", data.refresh);
@@ -77,6 +78,7 @@ async function completeLogin(data) {
 
     const profile = await profileRes.json();
     const role = (profile.role || "").toLowerCase();
+    localStorage.setItem("barberpro_role", role);
 
     // Lire salon_can_use_app APRES updateSalonStatus
     const canUseApp = localStorage.getItem("salon_can_use_app");
@@ -86,8 +88,10 @@ async function completeLogin(data) {
     }
 
     if (role === "admin") {
-        window.location.href = "/dashboard/";
-    } else if (role === "receptionniste" || role === "coiffeur") {
+        window.location.href = "/gestion_file/";
+    } else if (role === "receptionniste") {
+        window.location.href = "/crud_file_page/";
+    } else if (role === "employe" || role === "coiffeur") {
         window.location.href = "/gestion_file/";
     } else {
         throw new Error("Role inconnu, contactez l'administrateur !");

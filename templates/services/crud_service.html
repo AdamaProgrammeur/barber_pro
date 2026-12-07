@@ -1,6 +1,11 @@
 {% extends "layout/base.html" %}
 {% block content %}
-<h2>CRUD Services</h2>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h2 class="mb-0">Services</h2>
+    <button class="btn btn-primary ms-auto" data-bs-toggle="modal" data-bs-target="#addServiceModal">
+        <i class="fa fa-plus"></i> Ajouter un service
+    </button>
+</div>
 
 <!-- Recherche -->
 <div class="row mb-3">
@@ -9,11 +14,6 @@
     </div>
 </div>
 
-<!-- Ajouter service -->
-<button class="btn btn-primary mb-2" data-bs-toggle="modal" data-bs-target="#addServiceModal">
-    <i class="fa fa-plus"></i> Ajouter
-</button>
-
 <!-- Tableau services -->
 <div class="table-responsive">
   <table class="table table-striped mb-0">
@@ -21,6 +21,7 @@
           <tr>
               <th>Nom</th>
               <th>Prix</th>
+              <th>Durée estimée</th>
               <th>Image</th>
               <th>Actions</th>
           </tr>
@@ -41,6 +42,8 @@
         <div class="modal-body">
           <input type="text" id="addNom" class="form-control mb-2" placeholder="Nom">
           <input type="number" id="addPrix" class="form-control mb-2" placeholder="Prix">
+          <label class="form-label" for="addDuree">Durée estimée (minutes)</label>
+          <input type="number" id="addDuree" class="form-control mb-2" min="1" max="480" value="30" required>
           <input type="file" id="addImage" class="form-control mb-2">
           <div id="addError" class="text-danger"></div>
         </div>
@@ -64,6 +67,8 @@
         <div class="modal-body">
           <input type="text" id="editNom" class="form-control mb-2" placeholder="Nom" required>
           <input type="number" id="editPrix" class="form-control mb-2" placeholder="Prix" required>
+          <label class="form-label" for="editDuree">Durée estimée (minutes)</label>
+          <input type="number" id="editDuree" class="form-control mb-2" min="1" max="480" required>
           <input type="file" id="editImage" class="form-control mb-2">
           <div id="editError" class="text-danger"></div>
           <input type="hidden" id="editServiceId">
@@ -122,6 +127,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <tr>
                     <td>${s.nom}</td>
                     <td>${s.prix}</td>
+                    <td>${s.duree_estimee || 30} min</td>
                     <td>${s.image ? `<img src="${s.image}" width="50">` : ''}</td>
                     <td>
                         <button class="btn btn-sm btn-warning" onclick="openEditModal(${s.id})">✏️</button>
@@ -133,9 +139,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // 🔹 Validation
-    function validateService(nom, prix) {
+    function validateService(nom, prix, duree) {
         if (!nom.trim()) return "Le nom est requis.";
         if (!prix || Number(prix) <= 0) return "Le prix doit être > 0.";
+        if (!duree || Number(duree) < 1 || Number(duree) > 480) return "La durée doit être comprise entre 1 et 480 minutes.";
         return null;
     }
 
@@ -145,14 +152,16 @@ document.addEventListener("DOMContentLoaded", function () {
         e.preventDefault();
         const nom = document.getElementById("addNom").value;
         const prix = document.getElementById("addPrix").value;
+        const duree = document.getElementById("addDuree").value;
         const file = document.getElementById("addImage").files[0];
 
-        const err = validateService(nom, prix);
+        const err = validateService(nom, prix, duree);
         if (err) { document.getElementById("addError").innerText = err; return; }
 
         const formData = new FormData();
         formData.append("nom", nom);
         formData.append("prix", prix);
+        formData.append("duree_estimee", duree);
         if (file) formData.append("image", file);
 
         fetch("/api/services/", { method: "POST", headers: { "Authorization": "Bearer " + token }, body: formData })
@@ -165,6 +174,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!s) return;
         document.getElementById("editNom").value = s.nom;
         document.getElementById("editPrix").value = s.prix;
+        document.getElementById("editDuree").value = s.duree_estimee || 30;
         document.getElementById("editServiceId").value = s.id;
         new bootstrap.Modal(document.getElementById("editServiceModal")).show();
     }
@@ -175,14 +185,16 @@ document.addEventListener("DOMContentLoaded", function () {
         const id = document.getElementById("editServiceId").value;
         const nom = document.getElementById("editNom").value;
         const prix = document.getElementById("editPrix").value;
+        const duree = document.getElementById("editDuree").value;
         const file = document.getElementById("editImage").files[0];
 
-        const err = validateService(nom, prix);
+        const err = validateService(nom, prix, duree);
         if (err) { document.getElementById("editError").innerText = err; return; }
 
         const formData = new FormData();
         formData.append("nom", nom);
         formData.append("prix", prix);
+        formData.append("duree_estimee", duree);
         if (file) formData.append("image", file);
 
         fetch(`/api/services/${id}/`, { method: "PUT", headers: { "Authorization": "Bearer " + token }, body: formData })

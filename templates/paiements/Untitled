@@ -1,0 +1,714 @@
+```html
+{% extends "layout/base.html" %}
+
+{% block content %}
+
+<div class="container-fluid mt-4">
+
+    <h3 class="mb-4">💳 Gestion des Paiements</h3>
+
+    <div id="alert-container"></div>
+
+    <!-- ================= FORMULAIRE ET INFORMATIONS ================= -->
+
+    <div class="row">
+
+        <!-- INFORMATIONS CLIENT -->
+        <div class="col-md-5">
+
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header bg-light fw-bold">
+                    Informations Client
+                </div>
+
+                <div class="card-body">
+
+                    <p><strong>Client :</strong>
+                        <span id="client-nom">—</span>
+                    </p>
+
+                    <p><strong>Service :</strong>
+                        <span id="client-service">—</span>
+                    </p>
+
+                    <p><strong>Montant total :</strong>
+                        <span id="client-prix">—</span>
+                    </p>
+
+                    <p><strong>Montant payé :</strong>
+                        <span id="client-montant-paye">—</span>
+                    </p>
+
+                    <p><strong>Reste à payer :</strong>
+                        <span id="client-reste" class="text-danger fw-bold">—</span>
+                    </p>
+
+                    <p><strong>Statut :</strong>
+                        <span id="client-statut">—</span>
+                    </p>
+
+                    <p><strong>Heure début :</strong>
+                        <span id="client-debut">—</span>
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- FORMULAIRE PAIEMENT -->
+        <div class="col-md-7">
+
+            <div class="card shadow-sm mb-4">
+
+                <div class="card-header bg-light fw-bold">
+                    Nouveau Paiement
+                </div>
+
+                <div class="card-body">
+
+                    <form id="paiement-form">
+
+                        <!-- CLIENT -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Client non entièrement payé
+                            </label>
+
+                            <select id="client-select"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+                                    -- Sélectionner un client --
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- MONTANT -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Montant à encaisser (FCFA)
+                            </label>
+
+                            <input type="number"
+                                   class="form-control"
+                                   id="montant"
+                                   min="1"
+                                   step="0.01"
+                                   required>
+
+                            <small class="text-muted">
+                                Le montant ne peut pas dépasser le reste à payer.
+                            </small>
+
+                        </div>
+
+
+                        <!-- MODE PAIEMENT -->
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Mode de paiement
+                            </label>
+
+                            <select id="mode"
+                                    class="form-select"
+                                    required>
+
+                                <option value="ESPECE">
+                                    Espèces
+                                </option>
+
+                                <option value="ORANGE_MONEY">
+                                    Orange Money
+                                </option>
+
+                                <option value="MOOV">
+                                    Moov Africa
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <button type="submit"
+                                class="btn btn-success w-100"
+                                id="paiement-btn"
+                                disabled>
+
+                            💳 Valider le paiement
+
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================= HISTORIQUE DES PAIEMENTS ================= -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+
+            <h5 class="mb-0">
+                📋 Historique des paiements
+            </h5>
+
+            <button class="btn btn-sm btn-outline-primary"
+                    id="refresh-history">
+
+                Actualiser
+
+            </button>
+
+        </div>
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover align-middle">
+
+                    <thead class="table-light">
+
+                        <tr>
+                            <th>N°</th>
+                            <th>Client</th>
+                            <th>Service</th>
+                            <th>Montant</th>
+                            <th>Mode</th>
+                            <th>Statut</th>
+                            <th>Date</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="historique-body">
+
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                Chargement...
+                            </td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+
+        alert("Session expirée, reconnectez-vous !");
+        return;
+
+    }
+
+    const clientSelect = document.getElementById("client-select");
+
+    const montantInput = document.getElementById("montant");
+
+    const modeSelect = document.getElementById("mode");
+
+    const btnPaiement = document.getElementById("paiement-btn");
+
+    const historiqueBody = document.getElementById("historique-body");
+
+    let clientsData = [];
+
+
+    // ================= ALERTES =================
+
+    function showAlert(message, type = "danger") {
+
+        const container = document.getElementById("alert-container");
+
+        container.replaceChildren();
+
+        const alert = document.createElement("div");
+
+        alert.className = `alert alert-${type} alert-dismissible fade show`;
+
+        alert.setAttribute("role", "alert");
+
+        const text = document.createElement("span");
+
+        text.textContent = message;
+
+        alert.appendChild(text);
+
+        const close = document.createElement("button");
+
+        close.type = "button";
+
+        close.className = "btn-close";
+
+        close.setAttribute("data-bs-dismiss", "alert");
+
+        alert.appendChild(close);
+
+        container.appendChild(alert);
+
+    }
+
+
+    // ================= FORMATAGE =================
+
+    function formatMoney(value) {
+
+        return Number(value).toLocaleString("fr-FR") + " FCFA";
+
+    }
+
+
+    function formatDate(value) {
+
+        if (!value) return "—";
+
+        const date = new Date(value);
+
+        if (isNaN(date.getTime())) return value;
+
+        return date.toLocaleString("fr-FR");
+
+    }
+
+
+    // ================= INFORMATIONS CLIENT =================
+
+    function resetClientInfo() {
+
+        document.getElementById("client-nom").textContent = "—";
+
+        document.getElementById("client-service").textContent = "—";
+
+        document.getElementById("client-prix").textContent = "—";
+
+        document.getElementById("client-montant-paye").textContent = "—";
+
+        document.getElementById("client-reste").textContent = "—";
+
+        document.getElementById("client-statut").textContent = "—";
+
+        document.getElementById("client-debut").textContent = "—";
+
+        montantInput.value = "";
+
+        montantInput.removeAttribute("max");
+
+        btnPaiement.disabled = true;
+
+    }
+
+
+    function afficherClient(client) {
+
+        document.getElementById("client-nom").textContent =
+            client.client_nom;
+
+        document.getElementById("client-service").textContent =
+            client.service_nom;
+
+        document.getElementById("client-prix").textContent =
+            formatMoney(client.prix_service);
+
+        document.getElementById("client-montant-paye").textContent =
+            formatMoney(client.montant_paye);
+
+        document.getElementById("client-reste").textContent =
+            formatMoney(client.reste);
+
+        document.getElementById("client-statut").textContent =
+            client.statut;
+
+        document.getElementById("client-debut").textContent =
+            formatDate(client.date_debut);
+
+        montantInput.max = client.reste;
+
+        montantInput.value = client.reste;
+
+        btnPaiement.disabled = Number(client.reste) <= 0;
+
+    }
+
+
+    // ================= CHARGER CLIENTS NON PAYÉS =================
+
+    async function loadClients() {
+
+        try {
+
+            const res = await fetch(
+                "/api/paiements/clients-a-payer/",
+                {
+                    headers: {
+                        "Authorization": "Bearer " + token
+                    }
+                }
+            );
+
+            if (!res.ok) {
+
+                throw new Error("Impossible de charger les clients.");
+
+            }
+
+            clientsData = await res.json();
+
+            clientSelect.innerHTML = "";
+
+            const option = document.createElement("option");
+
+            option.value = "";
+
+            option.textContent = "-- Sélectionner un client --";
+
+            clientSelect.appendChild(option);
+
+
+            clientsData.forEach(client => {
+
+                const opt = document.createElement("option");
+
+                opt.value = client.file_attente;
+
+                opt.textContent =
+                    `${client.client_nom} (${client.service_nom}) - Reste : ${formatMoney(client.reste)}`;
+
+                clientSelect.appendChild(opt);
+
+            });
+
+            resetClientInfo();
+
+        } catch (error) {
+
+            showAlert(error.message);
+
+        }
+
+    }
+
+
+    // ================= SÉLECTION CLIENT =================
+
+    clientSelect.addEventListener("change", function () {
+
+        const id = this.value;
+
+        if (!id) {
+
+            resetClientInfo();
+
+            return;
+
+        }
+
+        const client = clientsData.find(
+            c => String(c.file_attente) === String(id)
+        );
+
+        if (!client) {
+
+            resetClientInfo();
+
+            showAlert("Client introuvable !");
+
+            return;
+
+        }
+
+        afficherClient(client);
+
+    });
+
+
+    // ================= ENREGISTRER PAIEMENT =================
+
+    document.getElementById("paiement-form").addEventListener(
+        "submit",
+        async function (e) {
+
+            e.preventDefault();
+
+            const clientId = clientSelect.value;
+
+            const montant = parseFloat(montantInput.value);
+
+            const mode = modeSelect.value;
+
+            const client = clientsData.find(
+                c => String(c.file_attente) === String(clientId)
+            );
+
+
+            if (!clientId || !client) {
+
+                showAlert("Sélectionnez un client.");
+
+                return;
+
+            }
+
+            if (!Number.isFinite(montant) || montant <= 0) {
+
+                showAlert("Montant invalide.");
+
+                return;
+
+            }
+
+            if (montant > Number(client.reste)) {
+
+                showAlert("Le montant dépasse le reste à payer.");
+
+                return;
+
+            }
+
+
+            btnPaiement.disabled = true;
+
+            btnPaiement.textContent = "Enregistrement...";
+
+
+            try {
+
+                const res = await fetch("/api/paiements/", {
+
+                    method: "POST",
+
+                    headers: {
+
+                        "Content-Type": "application/json",
+
+                        "Authorization": "Bearer " + token
+
+                    },
+
+                    body: JSON.stringify({
+
+                        file_attente: clientId,
+
+                        montant: montant,
+
+                        mode_paiement: mode
+
+                    })
+
+                });
+
+
+                const data = await res.json();
+
+
+                if (!res.ok) {
+
+                    showAlert(
+                        data.error || JSON.stringify(data),
+                        "danger"
+                    );
+
+                    return;
+
+                }
+
+
+                showAlert(
+
+                    `Paiement enregistré avec succès ! Montant payé : ${formatMoney(data.montant_paye)}. Reste : ${formatMoney(data.reste)}.`,
+
+                    "success"
+
+                );
+
+
+                // Actualiser les clients et l'historique
+
+                await loadClients();
+
+                await loadHistory();
+
+
+            } catch (error) {
+
+                console.error(error);
+
+                showAlert("Erreur réseau ou serveur.");
+
+            } finally {
+
+                btnPaiement.textContent = "💳 Valider le paiement";
+
+                btnPaiement.disabled = !clientSelect.value;
+
+            }
+
+        }
+
+    );
+
+
+    // ================= HISTORIQUE =================
+
+    async function loadHistory() {
+
+        try {
+
+            const res = await fetch("/api/paiements/", {
+
+                headers: {
+
+                    "Authorization": "Bearer " + token
+
+                }
+
+            });
+
+
+            if (!res.ok) {
+
+                throw new Error("Impossible de charger l'historique.");
+
+            }
+
+
+            const paiements = await res.json();
+
+            historiqueBody.replaceChildren();
+
+
+            if (!paiements.length) {
+
+                const tr = document.createElement("tr");
+
+                const td = document.createElement("td");
+
+                td.colSpan = 7;
+
+                td.className = "text-center text-muted";
+
+                td.textContent = "Aucun paiement enregistré.";
+
+                tr.appendChild(td);
+
+                historiqueBody.appendChild(tr);
+
+                return;
+
+            }
+
+
+            paiements.forEach(paiement => {
+
+                const tr = document.createElement("tr");
+
+                const valeurs = [
+
+                    paiement.id,
+
+                    paiement.client_nom,
+
+                    paiement.service_nom,
+
+                    formatMoney(paiement.montant),
+
+                    paiement.mode_paiement,
+
+                    paiement.statut,
+
+                    formatDate(paiement.created_at)
+
+                ];
+
+
+                valeurs.forEach((valeur, index) => {
+
+                    const td = document.createElement("td");
+
+                    td.textContent = valeur ?? "—";
+
+                    if (index === 3) {
+
+                        td.className = "fw-bold text-success";
+
+                    }
+
+                    tr.appendChild(td);
+
+                });
+
+
+                historiqueBody.appendChild(tr);
+
+            });
+
+
+        } catch (error) {
+
+            console.error(error);
+
+            historiqueBody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center text-danger">
+                        Erreur lors du chargement de l'historique.
+                    </td>
+                </tr>
+            `;
+
+        }
+
+    }
+
+
+    // ================= ACTUALISER HISTORIQUE =================
+
+    document.getElementById("refresh-history").addEventListener(
+        "click",
+        loadHistory
+    );
+
+
+    // ================= INITIALISATION =================
+
+    loadClients();
+
+    loadHistory();
+
+});
+
+</script>
+
+{% endblock %}
+```

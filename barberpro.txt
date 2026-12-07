@@ -1,0 +1,75 @@
+PROMPT À COPIER DANS UNE IA DE GÉNÉRATION VIDÉO
+
+Crée une vidéo publicitaire professionnelle, dynamique et chaleureuse pour BarberPro, un logiciel de gestion destiné aux salons de coiffure et barbershops. La publicité s’adresse aux propriétaires, gérants, réceptionnistes et coiffeurs, notamment au Mali et en Afrique francophone.
+
+FORMAT ET STYLE
+- Durée : 50 à 60 secondes.
+- Format principal : vertical 9:16, adapté à WhatsApp Status, TikTok, Instagram Reels et Facebook Reels.
+- Ajouter des sous-titres français lisibles, synchronisés avec la voix off.
+- Voix off : jeune homme africain d’environ 20 ans, voix naturelle, claire, chaleureuse et assurée. Parler en français avec une intonation africaine francophone authentique, sans caricature ni imitation forcée.
+- Ambiance moderne, élégante, humaine et énergique. Montrer un vrai salon africain contemporain, une équipe accueillante, des clients et des téléphones ou ordinateurs affichant des écrans fictifs inspirés d’un logiciel de gestion.
+- Musique instrumentale entraînante et positive, discrète sous la voix.
+- Employer des textes courts à l’écran et des transitions fluides. Garder la marque BarberPro et le numéro de contact bien lisibles à la fin.
+- Ne pas inventer de fonctions. Ne pas montrer de paiement en ligne automatique : les paiements sont enregistrés dans le logiciel après encaissement en espèces, Orange Money ou Moov Africa.
+
+CE QUE FAIT BARBERPRO
+BarberPro aide un salon à organiser son activité au même endroit :
+- gestion du salon, du nombre de postes de coiffure et des membres de l’équipe ;
+- création et suivi des profils clients ;
+- catalogue de prestations avec prix et durée estimée ;
+- création d’un ticket client, attribution à un coiffeur et impression du ticket ;
+- file d’attente mise à jour automatiquement selon les postes libres ;
+- suivi des états « En attente », « En cours » et « Terminé » ; le personnel termine la prestation dans l’application pour libérer le poste et faire avancer le prochain client ;
+- enregistrement des paiements par ticket, avec paiement partiel ou solde, mode de paiement, historique et identité de la personne qui a encaissé ;
+- traçabilité par coiffeur : tickets réalisés, prestations terminées, paiements liés à ses tickets et montants encaissés ;
+- gestion et suivi des rendez-vous ;
+- enregistrement des dépenses ;
+- tableau de bord des activités, des recettes et des dépenses ;
+- paramètres du salon et accès selon le rôle du personnel.
+
+DÉROULÉ VISUEL ET VOIX OFF
+
+SCÈNE 1 — 0 à 6 secondes
+Image : salon animé. Un client arrive, le réceptionniste jongle entre des feuilles et plusieurs clients attendent.
+Texte à l’écran : « Votre salon mérite une organisation simple. »
+Voix off : « Gérer un salon peut vite devenir compliqué : clients, attente, prestations et paiements… »
+
+SCÈNE 2 — 6 à 13 secondes
+Image : transition vers une interface BarberPro claire. L’utilisateur enregistre son salon et choisit son nombre de postes. Montrer ensuite l’ajout d’un coiffeur et de quelques prestations avec leur prix et durée.
+Texte à l’écran : « Configurez votre salon et votre équipe »
+Voix off : « Avec BarberPro, configurez votre salon, vos postes, votre équipe et vos prestations. »
+
+SCÈNE 3 — 13 à 22 secondes
+Image : le réceptionniste recherche un client, choisit une prestation et un coiffeur, crée un ticket puis l’imprime. Le client reçoit son numéro de ticket.
+Texte à l’écran : « Un client. Une prestation. Un ticket. »
+Voix off : « À l’arrivée, créez un ticket en quelques étapes, attribuez le coiffeur responsable et imprimez le numéro de passage. »
+
+SCÈNE 4 — 22 à 31 secondes
+Image : montrer plusieurs postes. Un poste est occupé, les autres clients restent dans la file. Quand le coiffeur termine la prestation dans BarberPro, le statut passe à « Terminé » et le prochain client avance sur un poste disponible.
+Texte à l’écran : « File claire · Postes suivis · Prochain client »
+Voix off : « La file tient compte des postes disponibles. Quand une prestation est terminée dans l’application, le poste se libère et le prochain client peut être pris en charge. »
+
+SCÈNE 5 — 31 à 40 secondes
+Image : le réceptionniste enregistre le montant reçu, sélectionne Espèces, Orange Money ou Moov Africa. Montrer le ticket relié au client, au coiffeur et à l’encaisseur.
+Texte à l’écran : « Paiements et historique par ticket »
+Voix off : « Enregistrez les paiements, même partiels, et retrouvez l’historique de chaque ticket : prestation, coiffeur, montant et personne ayant encaissé. »
+
+SCÈNE 6 — 40 à 49 secondes
+Image : gérant consultant les statistiques par coiffeur, les recettes et dépenses, puis vérifiant le calendrier des rendez-vous.
+Texte à l’écran : « Suivez l’activité de toute l’équipe »
+Voix off : « Consultez les prestations réalisées par chaque coiffeur, les paiements associés, les rendez-vous, les dépenses et les indicateurs du salon. »
+
+SCÈNE 7 — 49 à 60 secondes
+Image : équipe souriante dans le salon, logo BarberPro en grand, écran final propre et contrasté.
+Texte à l’écran :
+« BarberPro »
+« Le salon bien organisé, le client bien accueilli. »
+« Contact : Adama Programmeur »
+« Tél. / WhatsApp : +223 78 74 66 43 »
+Voix off : « BarberPro, votre salon mieux organisé, vos clients mieux accueillis. Contactez Adama Programmeur au +223 78 74 66 43. »
+
+CONSIGNES DE FINITION
+- Écrire correctement et exactement : « BarberPro », « Adama Programmeur » et « +223 78 74 66 43 ».
+- Ne pas inventer de site web, d’adresse, de tarif, de témoignage, de garantie ou de disponibilité 24 h/24.
+- Ne pas afficher de fausses données personnelles dans les écrans. Utiliser des noms fictifs simples et des montants en FCFA.
+- Terminer par un écran final stable d’au moins trois secondes, avec le nom et le numéro de contact très lisibles.

@@ -1,226 +1,571 @@
+
 {% extends "layout/base.html" %}
 
 {% block content %}
-<div class="container mt-4">
 
-    <h3 class="mb-4">💳 Gestion des Paiements</h3>
+<style>
+    .payment-page { max-width:1320px; margin-inline:auto; }
+    .payment-intro { background:linear-gradient(120deg,#f0f7ff,#f8fafc); border:1px solid #dbeafe; border-radius:16px; padding:18px 20px; }
+    .payment-shortcuts { display:flex; gap:8px; flex-wrap:wrap; }
+    .payment-stat { border-radius:14px; }
+    @media(max-width:576px) { .payment-page { margin-top:1rem!important; } .payment-stat h3 { font-size:1.25rem; } }
+</style>
 
-    <!-- Alert Bootstrap -->
+<div class="container-fluid mt-4 payment-page">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <div class="text-uppercase small fw-bold text-success">Caisse du salon</div>
+            <h3 class="mb-1">Paiements</h3>
+            <p class="text-muted mb-0">Consulte les encaissements et retrouve les transactions.</p>
+        </div>
+
+        <div class="payment-shortcuts"><a href="/gestion_file/" class="btn btn-primary"><i class="bi bi-list-check me-1"></i>Retour à la file</a><button class="btn btn-outline-primary" id="btn-refresh"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button></div>
+    </div>
+
+    <div class="payment-intro mb-4"><div class="d-flex gap-3 align-items-start"><i class="bi bi-info-circle-fill text-primary fs-5"></i><div><strong>Pour encaisser un client</strong><div class="text-muted">Dans la file, clique sur <b>Terminer</b> à la fin de la prestation, puis sur <b>Encaisser</b> dans l’historique. Le paiement apparaîtra ici automatiquement.</div></div></div></div>
+
     <div id="alert-container"></div>
 
-    <div class="row">
+    <!-- STATISTIQUES -->
 
-        <!-- ================= CLIENT INFO ================= -->
-        <div class="col-md-5">
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-light">
-                    Informations Client
-                </div>
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card payment-stat shadow-sm border-0 h-100">
                 <div class="card-body">
-                    <p><strong>Client :</strong> <span id="client-nom">—</span></p>
-                    <p><strong>Service :</strong> <span id="client-service">—</span></p>
-                    <p><strong>Montant total :</strong> <span id="client-prix">—</span></p>
-                    <p><strong>Montant payé :</strong> <span id="client-montant-paye">—</span></p>
-                    <p><strong>Reste à payer :</strong> <span id="client-reste">—</span></p>
-                    <p><strong>Statut :</strong> <span id="client-statut">—</span></p>
-                    <p><strong>Heure début :</strong> <span id="client-debut">—</span></p>
+                    <p class="text-muted">Recettes du jour</p>
+                    <h3 class="text-success" id="recettes-jour">0 FCFA</h3>
                 </div>
             </div>
         </div>
 
-        <!-- ================= FORMULAIRE ================= -->
-        <div class="col-md-7">
-            <div class="card shadow-sm">
-                <div class="card-header bg-light">
-                    Nouveau Paiement
-                </div>
+        <div class="col-md-3">
+            <div class="card payment-stat shadow-sm border-0 h-100">
                 <div class="card-body">
+                    <p class="text-muted">Recettes du mois</p>
+                    <h3 class="text-primary" id="recettes-mois">0 FCFA</h3>
+                </div>
+            </div>
+        </div>
 
-                    <form id="paiement-form">
+        <div class="col-md-3">
+            <div class="card payment-stat shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted">Total transactions</p>
+                    <h3 id="nombre-paiements">0</h3>
+                </div>
+            </div>
+        </div>
 
-                        <!-- Client -->
-                        <div class="mb-3">
-                            <label class="form-label">Client non payer</label>
-                            <select id="client-select" class="form-select" required>
-                                <option value="">-- Sélectionner un client --</option>
-                            </select>
-                        </div>
-
-                        <!-- Montant -->
-                        <div class="mb-3">
-                            <label class="form-label">Montant</label>
-                            <input type="number" class="form-control" id="montant" min="0" required>
-                        </div>
-
-                        <!-- Mode -->
-                        <div class="mb-3">
-                            <label class="form-label">Mode de paiement</label>
-                            <select id="mode" class="form-select" required>
-                                <option value="ESPECE">Espèce</option>
-                                <option value="ORANGE_MONEY">Orange Money</option>
-                                <option value="MOOV">Moov Africa</option>
-                            </select>
-                        </div>
-
-                        <button type="submit" class="btn btn-success w-100" id="paiement-btn">
-                            💳 Valider le paiement
-                        </button>
-
-                    </form>
-
+        <div class="col-md-3">
+            <div class="card payment-stat shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted">Paiements aujourd'hui</p>
+                    <h3 id="paiements-jour">0</h3>
                 </div>
             </div>
         </div>
 
     </div>
+
+    <!-- REPARTITION -->
+
+    <div class="card shadow-sm border-0 mb-4">
+
+        <div class="card-header bg-white">
+            <h5 class="mb-0">📊 Répartition des paiements du mois</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3" id="repartition-container"></div>
+        </div>
+
+    </div>
+
+    <!-- HISTORIQUE -->
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">📋 Historique des paiements</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-12 col-md-4">
+                    <label class="form-label">Rechercher un client</label>
+                    <input type="text" id="recherche"
+                           class="form-control"
+                           placeholder="Client ou coiffeur...">
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label">Mode de paiement</label>
+                    <select id="filtre-mode" class="form-select">
+                        <option value="">Tous les modes</option>
+                        <option value="ESPECE">Espèces</option>
+                        <option value="ORANGE_MONEY">Orange Money</option>
+                        <option value="MOOV">Moov Africa</option>
+                    </select>
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label class="form-label">Date début</label>
+                    <input type="date" id="date-debut" class="form-control">
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label class="form-label">Date fin</label>
+                    <input type="date" id="date-fin" class="form-control">
+                </div>
+
+                <div class="col-12 col-md-1 d-flex align-items-end">
+                    <button class="btn btn-secondary w-100"
+                            id="reset-filtres" title="Effacer les filtres"><i class="bi bi-arrow-counterclockwise me-1"></i><span class="d-md-none">Effacer les filtres</span></button>
+                </div>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover table-bordered align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>N°</th>
+                            <th>Client</th>
+                            <th>Service</th>
+                            <th>Coiffeur</th>
+                            <th>Encaissé par</th>
+                            <th>Montant</th>
+                            <th>Commission</th>
+                            <th>Mode</th>
+                            <th>Statut</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="historique-body">
+                        <tr>
+                            <td colspan="11" class="text-center">
+                                Chargement...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="text-muted" id="resultat-count">0 paiement</div>
+
+        </div>
+
+    </div>
+
 </div>
+
+
+<!-- MODAL DETAILS -->
+
+<div class="modal fade" id="detailsModal" tabindex="-1">
+
+    <div class="modal-dialog">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Détails du paiement</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <p><strong>Transaction :</strong> <span id="detail-id"></span></p>
+                <p><strong>Client :</strong> <span id="detail-client"></span></p>
+                <p><strong>Service :</strong> <span id="detail-service"></span></p>
+                <p><strong>Coiffeur :</strong> <span id="detail-coiffeur"></span></p>
+                <p><strong>Encaissé par :</strong> <span id="detail-encaisseur"></span></p>
+                <p><strong>Montant :</strong> <span id="detail-montant"></span></p>
+                <p><strong>Commission coiffeur :</strong> <span id="detail-commission"></span></p>
+                <p><strong>Mode :</strong> <span id="detail-mode"></span></p>
+                <p><strong>Statut :</strong> <span id="detail-statut"></span></p>
+                <p><strong>Date :</strong> <span id="detail-date"></span></p>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Fermer
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
 <script>
+
 document.addEventListener("DOMContentLoaded", function () {
+
     const token = localStorage.getItem("access_token");
+
     if (!token) {
         alert("Session expirée, reconnectez-vous !");
         return;
     }
 
-    const clientSelect = document.getElementById("client-select");
-    const montantInput = document.getElementById("montant");
-    const modeSelect = document.getElementById("mode");
-    const btnPaiement = document.getElementById("paiement-btn");
+    const headers = {
+        "Authorization": "Bearer " + token
+    };
 
-    let clientsData = [];
+    let tousLesPaiements = [];
 
-    // ------------------ Afficher alert ------------------
-    function showAlert(message, type="danger") {
+    const tbody = document.getElementById("historique-body");
+
+
+    // FORMATAGE
+
+    function formatMoney(value) {
+        return Number(value || 0).toLocaleString("fr-FR") + " FCFA";
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+
+        const date = new Date(value);
+
+        return isNaN(date.getTime())
+            ? value
+            : date.toLocaleString("fr-FR");
+    }
+
+    function modeLabel(mode) {
+
+        const modes = {
+            ESPECE: "Espèces",
+            ORANGE_MONEY: "Orange Money",
+            MOOV: "Moov Africa"
+        };
+
+        return modes[mode] || mode;
+    }
+
+    function afficherErreur(message) {
+
         const container = document.getElementById("alert-container");
-        container.innerHTML = `
-            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>`;
+
+        container.replaceChildren();
+
+        const alert = document.createElement("div");
+
+        alert.className = "alert alert-danger";
+
+        alert.textContent = message;
+
+        container.appendChild(alert);
     }
 
-    // ------------------ Charger les clients NON PAYÉS ------------------
-    async function loadClients() {
-        try {
-            const res = await fetch("/api/paiements/", {
-                headers: { "Authorization": "Bearer " + token }
-            });
-            if (!res.ok) throw new Error("Impossible de charger les clients.");
 
-            const data = await res.json();
+    // STATISTIQUES
 
-            // Filtrer uniquement les clients avec reste > 0
-            clientsData = data.filter(c => c.reste > 0);
+    async function chargerStatistiques() {
 
-            // Remplir le select
-            clientSelect.innerHTML = '<option value="">-- Sélectionner un client --</option>';
-            clientsData.forEach(c => {
-                const opt = document.createElement("option");
-                opt.value = c.file_attente; // id du file_attente
-                opt.textContent = `${c.client_nom} (${c.service_nom}) - Reste: ${c.reste} FCFA`;
-                clientSelect.appendChild(opt);
-            });
+        const response = await fetch(
+            "/api/paiements/statistiques/",
+            { headers }
+        );
 
-        } catch (err) {
-            showAlert(err.message);
-        }
-    }
-    loadClients();
-
-    // ------------------ Afficher infos client sélectionné ------------------
-    clientSelect.addEventListener("change", function () {
-        const id = this.value;
-        if (!id) return resetClientInfo();
-
-        const client = clientsData.find(c => c.file_attente == id);
-        if (!client) {
-            resetClientInfo();
-            showAlert("Client introuvable !");
-            return;
+        if (!response.ok) {
+            throw new Error("Erreur chargement statistiques.");
         }
 
-        document.getElementById("client-nom").textContent = client.client_nom;
-        document.getElementById("client-service").textContent = client.service_nom;
-        document.getElementById("client-prix").textContent = client.prix_service;
-        document.getElementById("client-montant-paye").textContent = client.montant_paye;
-        document.getElementById("client-reste").textContent = client.reste;
-        document.getElementById("client-statut").textContent = client.statut;
-        document.getElementById("client-debut").textContent = client.date_debut;
+        const data = await response.json();
 
-        btnPaiement.disabled = (client.reste <= 0);
-    });
+        document.getElementById("recettes-jour").textContent =
+            formatMoney(data.recettes_jour);
 
-    function resetClientInfo() {
-        document.getElementById("client-nom").textContent = "—";
-        document.getElementById("client-service").textContent = "—";
-        document.getElementById("client-prix").textContent = "—";
-        document.getElementById("client-montant-paye").textContent = "—";
-        document.getElementById("client-reste").textContent = "—";
-        document.getElementById("client-statut").textContent = "—";
-        document.getElementById("client-debut").textContent = "—";
-        btnPaiement.disabled = false;
-    }
+        document.getElementById("recettes-mois").textContent =
+            formatMoney(data.recettes_mois);
 
-    // ------------------ Soumission Paiement ------------------
-    document.getElementById("paiement-form").addEventListener("submit", async function (e) {
-        e.preventDefault();
+        document.getElementById("nombre-paiements").textContent =
+            data.nombre_paiements;
 
-        const clientId = clientSelect.value;
-        const montant = parseFloat(montantInput.value);
-        const mode = modeSelect.value;
+        document.getElementById("paiements-jour").textContent =
+            data.nombre_paiements_jour;
 
-        if (!clientId) { showAlert("Sélectionnez un client !"); return; }
-        if (montant <= 0) { showAlert("Montant invalide !"); return; }
+        const container = document.getElementById(
+            "repartition-container"
+        );
 
-        try {
-            const res = await fetch("/api/paiements/", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token
-                },
-                body: JSON.stringify({
-                    file_attente: clientId,
-                    montant: montant,
-                    mode_paiement: mode
-                })
-            });
+        container.replaceChildren();
 
-            const data = await res.json();
+        const modes = [
+            {code: "ESPECE", label: "Espèces", color: "success"},
+            {code: "ORANGE_MONEY", label: "Orange Money", color: "warning"},
+            {code: "MOOV", label: "Moov Africa", color: "primary"}
+        ];
 
-            if (!res.ok) {
-                showAlert(data.error || "Erreur lors du paiement.");
-                return;
-            }
+        modes.forEach(mode => {
 
-            showAlert(
-                `Paiement enregistré. Montant payé : ${data.montant_paye}, reste : ${data.reste}`,
-                "success"
+            const paiement = data.repartition.find(
+                item => item.mode_paiement === mode.code
             );
 
-            // Mettre à jour infos client
-            const client = clientsData.find(c => c.file_attente == clientId);
-            if (client) {
-                client.montant_paye = data.montant_paye;
-                client.reste = data.reste;
-                client.statut = data.statut;
-            }
+            const col = document.createElement("div");
 
-            document.getElementById("client-montant-paye").textContent = data.montant_paye;
-            document.getElementById("client-reste").textContent = data.reste;
-            document.getElementById("client-statut").textContent = data.statut;
+            col.className = "col-md-4";
 
-            // Désactiver si payé entièrement
-            if (data.reste <= 0) btnPaiement.disabled = true;
+            const card = document.createElement("div");
 
-            document.getElementById("paiement-form").reset();
-            loadClients(); // rafraîchir la liste clients non payés
+            card.className = "border rounded p-3 h-100";
 
-        } catch (err) {
-            showAlert("Erreur réseau ou serveur.");
-            console.error(err);
+            const titre = document.createElement("p");
+            titre.className = "text-muted";
+            titre.textContent = mode.label;
+
+            const montant = document.createElement("h4");
+            montant.className = "text-" + mode.color;
+            montant.textContent = formatMoney(paiement?.total);
+
+            const nombre = document.createElement("small");
+            nombre.textContent = (paiement?.nombre || 0) + " transaction(s)";
+
+            card.append(titre, montant, nombre);
+
+            col.appendChild(card);
+
+            container.appendChild(col);
+
+        });
+
+    }
+
+
+    // HISTORIQUE
+
+    async function chargerHistorique() {
+
+        const response = await fetch(
+            "/api/paiements/",
+            { headers }
+        );
+
+        if (!response.ok) {
+            throw new Error("Erreur chargement historique.");
         }
-    });
+
+        const data = await response.json();
+
+        tousLesPaiements = Array.isArray(data)
+            ? data
+            : (data.results || []);
+
+        appliquerFiltres();
+
+    }
+
+
+    // AFFICHAGE
+
+    function afficherHistorique(paiements) {
+
+        tbody.replaceChildren();
+
+        if (paiements.length === 0) {
+
+            const tr = document.createElement("tr");
+
+            const td = document.createElement("td");
+
+            td.colSpan = 11;
+            td.className = "text-center text-muted";
+            td.textContent = "Aucun paiement trouvé.";
+
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+
+        }
+
+        paiements.forEach(p => {
+
+            const tr = document.createElement("tr");
+
+            const valeurs = [
+                p.id,
+                p.client_nom,
+                p.service_nom,
+                p.coiffeur_nom || "—",
+                p.encaisseur_nom || "—",
+                formatMoney(p.montant),
+                `${Number(p.commission_pourcentage || 0).toLocaleString("fr-FR")} % · ${formatMoney(p.commission_montant)}`,
+                modeLabel(p.mode_paiement),
+                p.statut,
+                formatDate(p.created_at)
+            ];
+
+            valeurs.forEach((valeur, index) => {
+
+                const td = document.createElement("td");
+
+                td.textContent = valeur ?? "—";
+
+                if (index === 5 || index === 6) {
+                    td.className = "text-success fw-bold";
+                }
+
+                tr.appendChild(td);
+
+            });
+
+            const tdAction = document.createElement("td");
+
+            const btn = document.createElement("button");
+
+            btn.className = "btn btn-sm btn-outline-primary";
+            btn.textContent = "Voir";
+
+            btn.addEventListener("click", () => afficherDetails(p));
+
+            tdAction.appendChild(btn);
+            tr.appendChild(tdAction);
+
+            tbody.appendChild(tr);
+
+        });
+
+        document.getElementById("resultat-count").textContent =
+            paiements.length + " paiement(s)";
+
+    }
+
+
+    // DETAILS
+
+    function afficherDetails(p) {
+
+        document.getElementById("detail-id").textContent = p.id;
+        document.getElementById("detail-client").textContent = p.client_nom;
+        document.getElementById("detail-service").textContent = p.service_nom;
+        document.getElementById("detail-coiffeur").textContent = p.coiffeur_nom || "Non attribué";
+        document.getElementById("detail-encaisseur").textContent = p.encaisseur_nom || "Non renseigné";
+        document.getElementById("detail-montant").textContent = formatMoney(p.montant);
+        document.getElementById("detail-commission").textContent = `${Number(p.commission_pourcentage || 0).toLocaleString("fr-FR")} % · ${formatMoney(p.commission_montant)}`;
+        document.getElementById("detail-mode").textContent = modeLabel(p.mode_paiement);
+        document.getElementById("detail-statut").textContent = p.statut;
+        document.getElementById("detail-date").textContent = formatDate(p.created_at);
+
+        const modal = new bootstrap.Modal(
+            document.getElementById("detailsModal")
+        );
+
+        modal.show();
+
+    }
+
+
+    // FILTRES
+
+    function appliquerFiltres() {
+
+        const recherche = document.getElementById("recherche")
+            .value.toLowerCase().trim();
+
+        const mode = document.getElementById("filtre-mode").value;
+
+        const debut = document.getElementById("date-debut").value;
+
+        const fin = document.getElementById("date-fin").value;
+
+        const resultat = tousLesPaiements.filter(p => {
+
+            const nom = `${p.client_nom || ""} ${p.coiffeur_nom || ""} ${p.encaisseur_nom || ""}`.toLowerCase();
+
+            const date = p.created_at
+                ? p.created_at.substring(0, 10)
+                : "";
+
+            return (
+                nom.includes(recherche) &&
+                (!mode || p.mode_paiement === mode) &&
+                (!debut || date >= debut) &&
+                (!fin || date <= fin)
+            );
+
+        });
+
+        afficherHistorique(resultat);
+
+    }
+
+
+    ["recherche", "filtre-mode", "date-debut", "date-fin"]
+        .forEach(id => {
+
+            document.getElementById(id).addEventListener(
+                id === "recherche" ? "input" : "change",
+                appliquerFiltres
+            );
+
+        });
+
+
+    document.getElementById("reset-filtres").addEventListener(
+        "click",
+        function () {
+
+            document.getElementById("recherche").value = "";
+            document.getElementById("filtre-mode").value = "";
+            document.getElementById("date-debut").value = "";
+            document.getElementById("date-fin").value = "";
+
+            appliquerFiltres();
+
+        }
+    );
+
+
+    // ACTUALISATION
+
+    async function chargerDonnees() {
+
+        try {
+
+            document.getElementById("alert-container").replaceChildren();
+
+            await Promise.all([
+                chargerStatistiques(),
+                chargerHistorique()
+            ]);
+
+        } catch (error) {
+
+            console.error(error);
+
+            afficherErreur(error.message);
+
+        }
+
+    }
+
+    document.getElementById("btn-refresh").addEventListener(
+        "click",
+        chargerDonnees
+    );
+
+    chargerDonnees();
+
 });
+
 </script>
+
 {% endblock %}

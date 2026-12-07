@@ -1,0 +1,69 @@
+{% extends "layout/base.html" %}
+
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div><h1 class="h3 mb-1">Rendez-vous</h1><p class="text-muted mb-0">Planifiez et consultez les rendez-vous de votre salon.</p></div>
+  </div>
+  <div id="pageMessage" class="alert d-none" role="alert"></div>
+  <div class="card shadow-sm mb-4"><div class="card-header fw-semibold">Nouveau rendez-vous</div>
+    <div class="card-body"><form id="appointmentForm" class="row g-3">
+      <div class="col-md-3"><label class="form-label" for="client">Client</label><select class="form-select" id="client" required><option value="">Chargement…</option></select></div>
+      <div class="col-md-3"><label class="form-label" for="service">Service</label><select class="form-select" id="service" required><option value="">Chargement…</option></select></div>
+      <div class="col-md-3"><label class="form-label" for="dateTime">Date et heure</label><input class="form-control" id="dateTime" type="datetime-local" required></div>
+      <div class="col-md-3"><label class="form-label" for="notes">Note (facultatif)</label><input class="form-control" id="notes" maxlength="500"></div>
+      <div class="col-12"><button class="btn btn-primary" type="submit"><i class="bi bi-calendar-plus"></i> Ajouter le rendez-vous</button></div>
+    </form></div>
+  </div>
+  <div class="card shadow-sm"><div class="card-header fw-semibold">Rendez-vous programmés</div><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0"><thead><tr><th>Date</th><th>Client</th><th>Service</th><th>Statut</th><th>Action</th></tr></thead><tbody id="appointments"><tr><td colspan="5" class="text-muted p-3">Chargement…</td></tr></tbody></table>
+  </div></div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const token = localStorage.getItem('access_token');
+  const message = document.getElementById('pageMessage');
+  const showMessage = (text, type='danger') => { message.textContent = text; message.className = `alert alert-${type}`; };
+  if (!token) { showMessage('Connectez-vous pour gérer les rendez-vous.'); return; }
+  const headers = {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'};
+  const request = async (url, options={}) => {
+    const response = await fetch(url, {...options, headers: {...headers, ...(options.headers || {})}});
+    if (!response.ok) { let detail = 'Une erreur est survenue.'; try { const body = await response.json(); detail = body.detail || Object.values(body).flat().join(' '); } catch {} throw new Error(detail); }
+    return response.json();
+  };
+  const fill = async (url, selectId, label) => {
+    const select = document.getElementById(selectId); const data = await request(url);
+    select.innerHTML = '<option value="">Choisir…</option>';
+    data.forEach(item => { const option = document.createElement('option'); option.value = item.id; option.textContent = label(item); select.appendChild(option); });
+  };
+  const loadAppointments = async () => {
+    const tbody = document.getElementById('appointments');
+    const data = await request('/api/rendez-vous/'); tbody.replaceChildren();
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="5" class="text-muted p-3">Aucun rendez-vous pour le moment.</td></tr>'; return; }
+    data.forEach(item => { const row = document.createElement('tr');
+      const date = new Date(item.date_heure); const cells = [date.toLocaleString('fr-FR'), item.client_nom, item.service_nom];
+      cells.forEach(value => { const cell = document.createElement('td'); cell.textContent = value; row.appendChild(cell); });
+      const statusCell = document.createElement('td'); const select = document.createElement('select'); select.className = 'form-select form-select-sm';
+      [['EN_ATTENTE','En attente'],['CONFIRME','Confirmé'],['TERMINE','Terminé'],['ANNULE','Annulé']].forEach(([value,label]) => { const option=document.createElement('option'); option.value=value; option.textContent=label; option.selected=item.statut===value; select.appendChild(option); });
+      select.addEventListener('change', async () => { try { await request(`/api/rendez-vous/${item.id}/`, {method:'PATCH',body:JSON.stringify({statut:select.value})}); showMessage('Statut mis à jour.', 'success'); } catch(error) { showMessage(error.message); select.value=item.statut; } });
+      statusCell.appendChild(select); row.appendChild(statusCell); const action=document.createElement('td');
+      const cancel=document.createElement('button'); cancel.type='button'; cancel.className='btn btn-sm btn-outline-danger'; cancel.textContent='Annuler';
+      cancel.disabled=item.statut==='ANNULE' || item.statut==='TERMINE'; cancel.addEventListener('click', async()=>{ select.value='ANNULE'; select.dispatchEvent(new Event('change')); });
+      action.appendChild(cancel); row.appendChild(action); tbody.appendChild(row);
+    });
+  };
+  try {
+    await Promise.all([fill('/api/clients/', 'client', c => `${c.prenom} ${c.nom}`), fill('/api/services/', 'service', s => s.nom)]);
+    await loadAppointments();
+  } catch (error) { showMessage(error.message); }
+  document.getElementById('appointmentForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      const localDate = new Date(document.getElementById('dateTime').value);
+      await request('/api/rendez-vous/', {method:'POST', body:JSON.stringify({client:Number(document.getElementById('client').value), service:Number(document.getElementById('service').value), date_heure:localDate.toISOString(), notes:document.getElementById('notes').value})});
+      event.target.reset(); showMessage('Rendez-vous ajouté.', 'success'); await loadAppointments();
+    } catch (error) { showMessage(error.message); }
+  });
+});
+</script>
+{% endblock %}

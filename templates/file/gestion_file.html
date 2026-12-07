@@ -1,279 +1,350 @@
 {% extends "layout/base.html" %}
 
 {% block content %}
-<h1 class="mb-4">Gestion des Files d'Attente</h1>
+<style>
+    .queue-page { max-width: 1180px; margin: 0 auto; }
+    .queue-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:22px; }
+    .queue-hero h1 { margin:0 0 5px; color:#0b1730; font-size:clamp(1.5rem, 2.5vw, 2rem); font-weight:800; }
+    .queue-meta { color:#64748b; font-size:.9rem; }
+    .queue-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+    .queue-count { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:15px 18px; }
+    .queue-count-label { color:#64748b; font-size:.83rem; font-weight:600; }
+    .queue-count-value { color:#0b1730; font-size:1.5rem; font-weight:800; margin-top:3px; }
+    .queue-current { background:linear-gradient(130deg,#0a4bc8,#1671d9); color:#fff; border-radius:18px; padding:24px; margin-bottom:20px; box-shadow:0 12px 30px rgba(29,78,216,.18); }
+    .queue-current-label { color:#dbeafe; font-size:.76rem; letter-spacing:.1em; font-weight:800; text-transform:uppercase; }
+    .queue-current-name { margin:8px 0 4px; font-size:clamp(1.6rem,4vw,2.35rem); font-weight:900; text-transform:uppercase; overflow-wrap:anywhere; }
+    .queue-current-details { color:#dbeafe; display:flex; gap:10px 20px; flex-wrap:wrap; }
+    .queue-ticket { display:inline-flex; border-radius:10px; background:#fff; color:#0a4bc8; padding:8px 13px; font-weight:800; letter-spacing:.04em; }
+    .queue-list { background:#fff; border:1px solid #d8e5ff; border-radius:16px; overflow:hidden; }
+    .queue-list-header { padding:16px 19px; border-bottom:1px solid #d8e5ff; display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    .queue-list-header h2 { font-size:1.05rem; font-weight:800; margin:0; color:#0b1730; }
+    .queue-row { display:grid; grid-template-columns:56px minmax(0,1fr) auto; gap:14px; align-items:center; padding:15px 19px; border-bottom:1px solid #f1f5f9; }
+    .queue-row:last-child { border-bottom:0; }
+    .queue-position { width:42px; height:42px; border-radius:13px; display:grid; place-items:center; background:#eef4ff; color:#0a4bc8; font-size:1.05rem; font-weight:900; }
+    .queue-row-name { color:#0b1730; font-size:1.03rem; font-weight:800; text-transform:uppercase; overflow-wrap:anywhere; }
+    .queue-row-details { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:4px; color:#64748b; font-size:.86rem; }
+    .queue-empty { padding:42px 20px; text-align:center; color:#64748b; }
+    .queue-history { background:#fff; border:1px solid #e5e7eb; border-radius:16px; overflow:hidden; margin-top:20px; }
+    .queue-history table { margin:0; }
+    .queue-summary .queue-count:first-child { border-left:4px solid #2563eb; }
+    .queue-summary .queue-count:nth-child(2) { border-left:4px solid #f59e0b; }
+    .queue-summary .queue-count:nth-child(3) { border-left:4px solid #16a34a; }
+    .queue-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .queue-empty i { display:block; font-size:2rem; color:#16a34a; margin-bottom:10px; }
+    @media(max-width:600px) { .queue-summary { grid-template-columns:1fr 1fr; } .queue-row { grid-template-columns:44px minmax(0,1fr); padding:13px; } .queue-row > div:last-child { grid-column:2; flex-wrap:wrap; } }
+</style>
 
-<div id="alert-container"></div>
+<main class="container-fluid py-3 queue-page">
+    <header class="queue-hero">
+        <div>
+            <h1>File d’attente du salon</h1>
+            <div class="queue-meta">Appelez le client à son tour, puis enregistrez son paiement.</div>
+        </div>
+        <div class="queue-actions"><a class="btn btn-primary" href="/crud_file_page/"><i class="bi bi-plus-circle me-1"></i>Nouveau ticket</a><a class="btn btn-outline-secondary" href="/crud_paiement_page/"><i class="bi bi-cash-coin me-1"></i>Paiements</a></div>
+    </header>
+    <div class="queue-meta mb-3"><i class="bi bi-arrow-repeat me-1"></i>Actualisation automatique · Dernière mise à jour : <span id="queueUpdated">Chargement…</span></div>
 
-<!-- Bouton vers gestion paiements -->
-<a class="btn btn-primary mb-3" href="{% url 'crud_paiement_page' %}">
-    <i class="fa fa-plus"></i> Gérer les non payés
-</a>
-
-<div class="table-responsive">
-    <table class="table table-hover table-bordered text-center align-middle" id="fileTable">
-        <thead class="table-light">
-            <tr>
-                <th>Client</th>
-                <th>Service</th>
-                <th>Prix</th>
-                <th>Statut</th>
-                <th>Heure</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody></tbody>
-    </table>
-</div>
-
-<!-- Modal paiement -->
-<div class="modal fade" id="paiementModal" tabindex="-1" aria-labelledby="paiementModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="paiementModalLabel">Paiement client</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <form id="paiement-modal-form">
-          <div class="mb-3">
-            <label class="form-label">Client</label>
-            <input type="text" class="form-control" id="modal-client" readonly>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Montant</label>
-            <input type="number" class="form-control" id="modal-montant" readonly>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Mode de paiement</label>
-            <select class="form-select" id="modal-mode" required>
-              <option value="ESPECE">Espèce</option>
-              <option value="ORANGE_MONEY">Orange Money</option>
-              <option value="MOOV">Moov Africa</option>
-            </select>
-          </div>
-          <input type="hidden" id="modal-file-id">
-          <button type="submit" class="btn btn-success w-100">Valider</button>
-        </form>
-      </div>
+    <div class="queue-summary" aria-live="polite">
+        <div class="queue-count"><div class="queue-count-label">Clients appelés</div><div class="queue-count-value" id="queueInService">—</div></div>
+        <div class="queue-count"><div class="queue-count-label">En attente</div><div class="queue-count-value" id="queueWaiting">—</div></div>
+        <div class="queue-count"><div class="queue-count-label">Postes libres</div><div class="queue-count-value" id="queueFree">—</div><small class="text-muted" id="queuePostsNote">— postes au total</small></div>
     </div>
-  </div>
+
+    <section class="queue-current" id="queueCurrent" aria-live="polite">
+        <div class="queue-current-label" id="queueCurrentLabel">Prochain client</div>
+        <div class="queue-current-name" id="currentName">Chargement…</div>
+        <div class="queue-current-details">
+            <span class="queue-ticket" id="currentTicket">—</span>
+            <span id="currentService">—</span>
+            <span id="currentBarber"></span>
+            <span id="currentArrival">—</span>
+            <span id="currentPosition"></span>
+            <span class="badge text-bg-light text-primary" id="currentStatus">—</span>
+        </div>
+        <button class="btn btn-warning mt-3 fw-bold" id="startCurrent" type="button" hidden><i class="bi bi-megaphone me-1"></i>Appeler le client</button>
+        <button class="btn btn-light mt-3 fw-semibold" id="collectCurrent" type="button" hidden><i class="bi bi-cash-coin me-1"></i>Enregistrer le paiement</button>
+    </section>
+
+    <section class="queue-list" aria-labelledby="queueListTitle">
+        <div class="queue-list-header">
+            <h2 id="queueListTitle">Clients suivants</h2>
+            <span class="small text-muted">Ordre d’arrivée</span>
+        </div>
+        <div id="queueNextList"><div class="queue-empty">Chargement de la file…</div></div>
+    </section>
+    <section class="queue-history" aria-labelledby="queueHistoryTitle">
+        <div class="queue-list-header">
+            <h2 id="queueHistoryTitle">Historique de la file</h2>
+            <span class="small text-muted">Tickets clôturés ou clients absents</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Ticket</th><th>Client</th><th>Coiffeur</th><th>Prestation</th><th>Statut</th><th>Paiement</th><th>Arrivée</th><th></th></tr></thead>
+                <tbody id="queueHistory"><tr><td colspan="8" class="text-center text-muted py-4">Chargement de l’historique…</td></tr></tbody>
+            </table>
+        </div>
+    </section>
+    <div id="queueNotice" class="alert alert-success mt-3" role="status" hidden></div>
+    <div id="queueError" class="alert alert-danger mt-3" role="alert" hidden></div>
+</main>
+
+<div class="modal fade" id="queuePaymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog"><div class="modal-content">
+        <form id="queuePaymentForm">
+            <div class="modal-header"><h5 class="modal-title">Encaisser le client</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body">
+                <input type="hidden" id="paymentTicketId">
+                <div class="alert alert-light border"><div class="fw-bold" id="paymentClientName"></div><div class="small text-muted" id="paymentServiceName"></div></div>
+                <p class="text-muted" id="paymentRemaining"></p>
+                <label class="form-label" for="paymentAmount">Montant reçu (FCFA)</label>
+                <input class="form-control mb-3" type="number" id="paymentAmount" min="1" step="1" required>
+                <label class="form-label" for="paymentMode">Mode de paiement</label>
+                <select class="form-select" id="paymentMode" required><option value="ESPECE">Espèces</option><option value="ORANGE_MONEY">Orange Money</option><option value="MOOV">Moov Africa</option></select>
+                <div id="mobileMoneyFields" hidden>
+                    <label class="form-label mt-3" for="paymentPhone">Numéro du portefeuille mobile</label>
+                    <input class="form-control mb-3" type="tel" id="paymentPhone" inputmode="tel" autocomplete="tel" placeholder="Ex. 76 12 34 56">
+                    <label class="form-label" for="paymentEmail">E-mail pour le reçu du prestataire</label>
+                    <input class="form-control" type="email" id="paymentEmail" autocomplete="email" placeholder="nom@exemple.com">
+                    <div class="form-text">Le client devra confirmer la demande sur son téléphone. Le paiement sera comptabilisé après confirmation.</div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button><button type="submit" class="btn btn-success">Enregistrer le paiement</button></div>
+        </form>
+    </div></div>
 </div>
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", () => {
     const token = localStorage.getItem("access_token");
-    if (!token) return alert("Token manquant !");
-
-    const tableBody = document.querySelector("#fileTable tbody");
-    const paiementModal = new bootstrap.Modal(document.getElementById("paiementModal"));
-    let fileList = [];
-
-    function showAlert(message, type="danger", html=false) {
-        const container = document.getElementById("alert-container");
-        if (!container) return;
-        if (html) container.innerHTML = `<div class="alert alert-${type} alert-dismissible fade show" role="alert">${message}</div>`;
-        else container.innerHTML = `<div class="alert alert-${type} alert-dismissible fade show" role="alert">${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+    const currentRole = String(localStorage.getItem("barberpro_role") || "").toLowerCase();
+    const isBarber = ["coiffeur", "employe"].includes(currentRole);
+    const canManageQueue = ["admin", "receptionniste"].includes(currentRole);
+    if (isBarber) {
+        document.querySelectorAll('.queue-actions a[href="/crud_file_page/"], .queue-actions a[href="/crud_paiement_page/"]').forEach(link => link.hidden = true);
     }
+    const refreshMs = 10000;
+    let loading = false;
+    let maxPosts = 1;
+    const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    const time = value => {
+        if (!value) return "Heure inconnue";
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? "Heure inconnue" : "Arrivée à " + date.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+    };
+    const fullname = ticket => `${ticket.client_name || ""} ${ticket.client_prenom || ""}`.trim() || "Client sans nom";
 
-    // 🔹 Charger files
-    function loadFile() {
-        fetch('/api/file_attente/', { headers: { "Authorization": "Bearer " + token } })
-        .then(res => res.json())
-        .then(data => {
-            fileList = data;
-            renderFile();
-        })
-        .catch(err => showAlert("Erreur chargement file : " + JSON.stringify(err), "danger"));
-    }
+    async function refreshQueue() {
+        if (loading || !token) return;
+        loading = true;
+        try {
+            const response = await fetch("/api/file-attente/", {headers:{Authorization:"Bearer " + token}});
+            const payload = await response.json().catch(() => []);
+            if (!response.ok) throw new Error(payload.detail || "Impossible de charger la file du salon.");
 
-    function renderFile() {
-        tableBody.innerHTML = "";
-        fileList
-        .filter(file => file.statut === "EN_ATTENTE" || file.statut === "EN_COURS")
-        .forEach(file => {
-            const paiementInfo = file.paiement_info || null;
-            const paid = !!paiementInfo && (paiementInfo.statut === "VALIDE" || Number(paiementInfo.reste) <= 0);
+            const tickets = Array.isArray(payload) ? payload : (payload.results || []);
+            const capacityResponse = await fetch("/api/file-attente/capacite/", {headers:{Authorization:"Bearer " + token}});
+            const capacity = capacityResponse.ok ? await capacityResponse.json() : null;
+            const inService = tickets.filter(ticket => ticket.statut === "EN_COURS").sort((a,b) => new Date(a.heure_debut) - new Date(b.heure_debut));
+            const waiting = tickets.filter(ticket => ticket.statut === "EN_ATTENTE").sort((a,b) => new Date(a.heure_arrivee) - new Date(b.heure_arrivee) || a.id - b.id);
+            const occupiedPosts = capacity ? Number(capacity.postes_occupees) : inService.length;
+            if (capacity) maxPosts = Number(capacity.postes_total) || maxPosts;
+            document.getElementById("queueInService").textContent = isBarber ? occupiedPosts : inService.length;
+            document.getElementById("queueWaiting").textContent = waiting.length;
+            document.getElementById("queueFree").textContent = capacity ? capacity.postes_libres : Math.max(0, maxPosts - inService.length);
+            document.getElementById("queuePostsNote").textContent = `${maxPosts} poste${maxPosts === 1 ? "" : "s"} au total · ${occupiedPosts} occupé${occupiedPosts === 1 ? "" : "s"}`;
+            document.getElementById("queueUpdated").textContent = new Date().toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+            if (isBarber) {
+                document.getElementById("queueCurrentLabel").textContent = "Mon client appelé ou prochain client";
+                document.getElementById("queueListTitle").textContent = "Mes clients attribués";
+            }
+            document.getElementById("queueError").hidden = true;
 
-            const row = document.createElement("tr");
-            row.dataset.id = file.id;
-            row.dataset.paid = paid ? "true" : "false";
-            row.dataset.servicePrice = file.service_prix;
+            const current = inService[0] || waiting[0];
+            if (!current) {
+                document.getElementById("currentName").textContent = "Aucun client à appeler";
+                document.getElementById("currentTicket").textContent = "File vide";
+                document.getElementById("currentService").textContent = "";
+                document.getElementById("currentBarber").textContent = "";
+                document.getElementById("currentArrival").textContent = "";
+                document.getElementById("currentPosition").textContent = "";
+                document.getElementById("currentStatus").textContent = "";
+            } else {
+                document.getElementById("currentName").textContent = fullname(current);
+                document.getElementById("currentTicket").textContent = current.numero_ticket || "Ticket";
+                document.getElementById("currentService").textContent = current.service_name || "Prestation non précisée";
+                document.getElementById("currentBarber").textContent = current.coiffeur_nom ? `Coiffeur : ${current.coiffeur_nom}` : "Coiffeur non attribué";
+                document.getElementById("currentArrival").textContent = time(current.heure_arrivee);
+                document.getElementById("currentPosition").textContent = current.statut === "EN_ATTENTE" ? `Position : ${current.position_file === 1 ? "1re" : (current.position_file || 1) + "e"}` : "";
+                document.getElementById("currentStatus").textContent = current.statut === "EN_COURS" ? "Appelé" : "En attente";
+            }
 
-            row.innerHTML = `
-                <td>${file.client_name} ${file.client_prenom}</td>
-                <td>${file.service_name}</td>
-                <td>${file.service_prix || 0}</td>
-                <td class="statut">
-                    ${file.statut === "EN_ATTENTE" ? '<span class="badge bg-warning text-dark">En attente</span>' :
-                      file.statut === "EN_COURS" ? '<span class="badge bg-primary">En cours</span>' :
-                      '<span class="badge bg-success">Terminé</span>'}
-                </td>
-                <td>${file.heure || ''}</td>
-                <td class="actions">
-                    <button class="btn btn-sm btn-success start-btn">Commencer</button>
-                    <button class="btn btn-sm btn-primary pay-btn">Payer</button>
-                    <button class="btn btn-sm btn-warning finish-btn">Terminer</button>
-                    <span class="badge bg-success paid-badge" style="display: none;">Paiement enregistré</span>
-                </td>
-            `;
-            tableBody.appendChild(row);
-            refreshButtons(row, file.statut, paid);
-        });
-        attachEvents();
-    }
+            const later = inService.length ? [...inService.slice(1), ...waiting] : waiting.slice(1);
+            const list = document.getElementById("queueNextList");
+            if (!later.length) {
+                list.innerHTML = `<div class="queue-empty"><i class="bi bi-check-circle"></i>Aucun autre client n’attend.</div>`;
+            } else {
+                list.innerHTML = later.map((ticket, index) => `
+                    <article class="queue-row">
+                        <div class="queue-position">${ticket.statut === "EN_ATTENTE" ? esc(ticket.position_file || index + 1) : "•"}</div>
+                        <div>
+                            <div class="queue-row-name">${esc(fullname(ticket))}</div>
+                            <div class="queue-row-details"><span>${esc(ticket.service_name || "Prestation non précisée")}</span><span>${ticket.coiffeur_nom ? `Coiffeur : ${esc(ticket.coiffeur_nom)}` : "Coiffeur non attribué"}</span><span>${esc(time(ticket.heure_arrivee))}</span><span class="badge ${ticket.statut === "EN_COURS" ? "text-bg-primary" : "text-bg-warning"}">${ticket.statut === "EN_COURS" ? "Appelé" : "En attente"}</span></div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2"><span class="queue-ticket">${esc(ticket.numero_ticket || "Ticket")}</span>${ticket.statut === "EN_COURS" ? (!isBarber && Number(ticket.paiement_info?.reste || 0) > 0 ? `<button type="button" class="btn btn-sm btn-success" data-pay-ticket="${esc(ticket.id)}" data-rest="${esc(ticket.paiement_info.reste)}" data-client="${esc(fullname(ticket))}" data-service="${esc(ticket.service_name || "")}">Encaisser</button>` : "") : (canManageQueue && occupiedPosts < maxPosts ? `<button type="button" class="btn btn-sm btn-primary" data-start-ticket="${esc(ticket.id)}">Appeler</button>` : "")}</div>
+                    </article>`).join("");
+            }
 
-    function refreshButtons(row, statut, paid) {
-        const startBtn = row.querySelector(".start-btn");
-        const payBtn = row.querySelector(".pay-btn");
-        const finishBtn = row.querySelector(".finish-btn");
-        const paidBadge = row.querySelector(".paid-badge");
-
-        startBtn.style.display = "none";
-        payBtn.style.display = "none";
-        finishBtn.style.display = "none";
-        paidBadge.style.display = paid ? "inline-block" : "none";
-
-        if (statut === "EN_ATTENTE") {
-            startBtn.style.display = "inline-block";
-            if (!paid) payBtn.style.display = "inline-block";
-        } else if (statut === "EN_COURS") {
-            finishBtn.style.display = "inline-block";
-            if (!paid) payBtn.style.display = "inline-block";
+            const history = tickets.filter(ticket => ["TERMINE", "ABSENT"].includes(ticket.statut)).reverse();
+            const historyBody = document.getElementById("queueHistory");
+            historyBody.innerHTML = history.length ? history.map(ticket => `
+                <tr>
+                    <td><span class="badge text-bg-dark">${esc(ticket.numero_ticket || "Ticket")}</span></td>
+                    <td>${esc(fullname(ticket))}</td>
+                    <td>${esc(ticket.coiffeur_nom || "—")}</td>
+                    <td>${esc(ticket.service_name || "—")}</td>
+                    <td><span class="badge ${ticket.statut === "TERMINE" ? "text-bg-success" : "text-bg-secondary"}">${ticket.statut === "TERMINE" ? "Terminé" : "Absent"}</span></td>
+                    <td>${ticket.statut === "ABSENT" ? "—" : Number(ticket.paiement_info?.reste || 0) <= 0 ? `<span class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>Payé</span>` : `<span>${Number(ticket.paiement_info?.montant_paye || 0).toLocaleString("fr-FR")} payé · reste ${Number(ticket.paiement_info?.reste || 0).toLocaleString("fr-FR")} FCFA</span>`}</td>
+                    <td>${esc(time(ticket.heure_arrivee))}</td>
+                    <td class="text-end text-nowrap">${!isBarber && ticket.statut === "TERMINE" && Number(ticket.paiement_info?.reste || 0) > 0 ? `<button class="btn btn-sm btn-success me-1" type="button" data-pay-ticket="${esc(ticket.id)}" data-rest="${esc(ticket.paiement_info.reste)}" data-client="${esc(fullname(ticket))}" data-service="${esc(ticket.service_name || "")}"><i class="bi bi-cash me-1"></i>Encaisser</button>` : ""}<button class="btn btn-sm btn-outline-primary" type="button" data-print-ticket="${esc(ticket.id)}"><i class="bi bi-printer me-1"></i>Ticket</button></td>
+                </tr>`).join("") : `<tr><td colspan="8" class="text-center text-muted py-4">Aucun ticket dans l’historique pour le moment.</td></tr>`;
+            historyBody.querySelectorAll("[data-print-ticket]").forEach(button => button.addEventListener("click", () => printTicket(button.dataset.printTicket)));
+            historyBody.querySelectorAll("[data-pay-ticket]").forEach(button => button.addEventListener("click", () => openPayment(button.dataset.payTicket, button.dataset.rest, button.dataset.client, button.dataset.service)));
+            list.querySelectorAll("[data-pay-ticket]").forEach(button => button.addEventListener("click", () => openPayment(button.dataset.payTicket, button.dataset.rest, button.dataset.client, button.dataset.service)));
+            list.querySelectorAll("[data-start-ticket]").forEach(button => button.addEventListener("click", () => startTicket(button.dataset.startTicket)));
+            const startButton = document.getElementById("startCurrent");
+            const hasFreePost = occupiedPosts < maxPosts;
+            startButton.hidden = !canManageQueue || current?.statut !== "EN_ATTENTE" || !hasFreePost;
+            startButton.onclick = !startButton.hidden ? () => startTicket(current.id) : null;
+            const collectButton = document.getElementById("collectCurrent");
+            collectButton.hidden = isBarber || current?.statut !== "EN_COURS" || Number(current?.paiement_info?.reste || 0) <= 0;
+            collectButton.onclick = !collectButton.hidden ? () => openPayment(current.id, current.paiement_info.reste, fullname(current), current.service_name) : null;
+        } catch (error) {
+            const alert = document.getElementById("queueError");
+            alert.textContent = error.message;
+            alert.hidden = false;
+        } finally {
+            loading = false;
         }
     }
 
-    function attachEvents() {
-        tableBody.querySelectorAll(".start-btn").forEach(btn => btn.onclick = () => startFile(btn));
-        tableBody.querySelectorAll(".finish-btn").forEach(btn => btn.onclick = () => finishFile(btn));
-        tableBody.querySelectorAll(".pay-btn").forEach(btn => btn.onclick = () => openPaiementModal(btn));
-    }
+    fetch("/api/settings/profile/", {headers:{Authorization:"Bearer " + token}})
+        .then(response => response.ok ? response.json() : null)
+        .then(profile => { if (profile) maxPosts = Math.max(1, Number(profile.max_postes || 1)); })
+        .catch(() => null)
+        .finally(() => refreshQueue());
+    window.setInterval(refreshQueue, refreshMs);
 
-    function startFile(btn) {
-        const row = btn.closest("tr");
-        const id = row.dataset.id;
-        fetch(`/api/file_attente/${id}/commencer/`, {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + token }
-        })
-        .then(res => res.json())
-        .then(data => {
-            const paiementInfo = data.paiement_info || null;
-            const isPaid = !!paiementInfo && (paiementInfo.statut === "VALIDE" || Number(paiementInfo.reste) <= 0);
-            row.dataset.paid = isPaid ? "true" : "false";
-            updateRowStatus(row, "EN_COURS");
-        })
-        .catch(err => showAlert("Erreur démarrage file", "danger"));
-    }
-
-    function finishFile(btn) {
-        const row = btn.closest("tr");
-        const paid = row.dataset.paid === "true";
-        const id = row.dataset.id;
-
-        if (!paid) {
-            // ⚠️ Eviter alerte répétée
-            if (document.getElementById("pay-now")) return;
-
-            showAlert(`
-                Client non payé.
-                <button id="pay-now" class="btn btn-sm btn-primary">Payer maintenant</button>
-                <button id="pay-later" class="btn btn-sm btn-warning">Plus tard</button>
-            `, "warning", true);
-
-            document.getElementById("pay-now").onclick = () => openPaiementModal(row.querySelector(".pay-btn"));
-
-            document.getElementById("pay-later").onclick = () => {
-                fetch("/api/paiements/non_payes/", {
-                    method: "POST",
-                    headers: { 
-                        "Authorization": "Bearer " + token,
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        file_attente: id,
-                        montant: 0,
-                        mode_paiement: "ESPECE"
-                    })
-                })
-                .then(res => {
-                    if (!res.ok) throw new Error("Impossible de marquer ce client en non payé.");
-                    return res.json();
-                })
-                .then(() => {
-                    return fetch(`/api/file_attente/${id}/terminer/`, {
-                        method: "POST",
-                        headers: { "Authorization": "Bearer " + token }
-                    });
-                })
-                .then(res => {
-                    if (!res.ok) throw new Error("Impossible de terminer la prestation.");
-                    row.remove(); // retire de la liste active
-                    showAlert("Client enregistré comme non payé", "info");
-                })
-                .catch(err => showAlert(err.message || "Erreur Plus tard", "danger"));
-            };
+    function printTicket(id) {
+        const printWindow = window.open("about:blank", "_blank");
+        if (!printWindow) {
+            document.getElementById("queueError").textContent = "Autorise les fenêtres pop-up pour imprimer le ticket.";
+            document.getElementById("queueError").hidden = false;
             return;
         }
-
-        fetch(`/api/file_attente/${id}/terminer/`, {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + token }
-        })
-        .then(() => row.remove())
-        .catch(err => showAlert("Erreur terminer file", "danger"));
+        fetch(`/api/file-attente/${encodeURIComponent(id)}/imprimer/`, {headers:{Authorization:"Bearer " + token}})
+            .then(response => { if (!response.ok) throw new Error("Impossible de préparer le ticket à imprimer."); return response.blob(); })
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                printWindow.onload = () => { printWindow.focus(); printWindow.print(); URL.revokeObjectURL(url); };
+                printWindow.location.href = url;
+            })
+            .catch(error => { printWindow.close(); const alert = document.getElementById("queueError"); alert.textContent = error.message; alert.hidden = false; });
     }
 
-    function openPaiementModal(btn) {
-        const row = btn.closest("tr");
-        document.getElementById("modal-client").value = row.children[0].innerText; 
-        document.getElementById("modal-montant").value = row.dataset.servicePrice || 0;
-        document.getElementById("modal-file-id").value = row.dataset.id;
-        paiementModal.show();
+    async function startTicket(id) {
+        try {
+            const response = await fetch(`/api/file-attente/${encodeURIComponent(id)}/appeler/`, {method:"POST", headers:{Authorization:"Bearer " + token}});
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.detail || "Impossible d’appeler ce client.");
+            await refreshQueue();
+            showNotice("Client appelé.");
+        } catch (error) {
+            const alert = document.getElementById("queueError"); alert.textContent = error.message; alert.hidden = false;
+        }
     }
 
-    document.getElementById("paiement-modal-form").addEventListener("submit", function(e) {
-        e.preventDefault();
-        const fileId = document.getElementById("modal-file-id").value;
-        const montant = document.getElementById("modal-montant").value;
-        const mode = document.getElementById("modal-mode").value;
-        const row = tableBody.querySelector(`tr[data-id='${fileId}']`);
+    function openPayment(ticketId, reste, clientName, serviceName) {
+        document.getElementById("paymentTicketId").value = ticketId;
+        document.getElementById("paymentAmount").value = Number(reste).toFixed(2);
+        document.getElementById("paymentAmount").max = Number(reste).toFixed(2);
+        document.getElementById("paymentRemaining").textContent = `${Number(reste).toLocaleString("fr-FR")} FCFA à payer`;
+        document.getElementById("paymentClientName").textContent = clientName || "Client";
+        document.getElementById("paymentServiceName").textContent = serviceName || "";
+        document.getElementById("paymentPhone").value = "";
+        document.getElementById("paymentEmail").value = "";
+        document.getElementById("paymentMode").dispatchEvent(new Event("change"));
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("queuePaymentModal")).show();
+    }
 
-        fetch("/api/paiements/", {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
-            body: JSON.stringify({ file_attente: fileId, montant, mode_paiement: mode })
-        })
-        .then(res => {
-            if (!res.ok) {
-                return res.json().then(data => {
-                    throw new Error(data.error || "Erreur de paiement.");
-                });
-            }
-            return res.json();
-        })
-        .then((data) => {
-            const isPaid = data.statut === "VALIDE" || Number(data.reste) <= 0;
-            row.dataset.paid = isPaid ? "true" : "false";
-            if (isPaid) {
-                row.querySelector(".pay-btn").style.display = "none";
-                row.querySelector(".paid-badge").style.display = "inline-block";
-            }
-            updateRowStatus(row, row.querySelector(".statut span").innerText === "En attente" ? "EN_ATTENTE" : "EN_COURS");
-            paiementModal.hide();
-        })
-        .catch(err => showAlert(err.message || "Erreur paiement", "danger"));
+    const paymentMode = document.getElementById("paymentMode");
+    const mobileFields = document.getElementById("mobileMoneyFields");
+    const paymentPhone = document.getElementById("paymentPhone");
+    const paymentEmail = document.getElementById("paymentEmail");
+    const paymentSubmit = document.querySelector("#queuePaymentForm button[type=submit]");
+    paymentMode.addEventListener("change", () => {
+        const mobile = paymentMode.value !== "ESPECE";
+        mobileFields.hidden = !mobile;
+        paymentPhone.required = mobile;
+        paymentEmail.required = mobile;
+        paymentSubmit.textContent = mobile ? "Envoyer la demande de paiement" : "Enregistrer le paiement";
     });
 
-    function updateRowStatus(row, statut) {
-        row.querySelector(".statut").innerHTML =
-            statut === "EN_COURS" ? '<span class="badge bg-primary">En cours</span>' :
-            statut === "EN_ATTENTE" ? '<span class="badge bg-warning text-dark">En attente</span>' :
-            '<span class="badge bg-success">Terminé</span>';
-        refreshButtons(row, statut, row.dataset.paid === "true");
+    document.getElementById("queuePaymentForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const button = event.currentTarget.querySelector("button[type=submit]");
+        button.disabled = true;
+        button.textContent = "Enregistrement…";
+        try {
+            const mode = paymentMode.value;
+            const mobile = mode !== "ESPECE";
+            button.textContent = mobile ? "Envoi de la demande…" : "Enregistrement…";
+            const response = await fetch(mobile ? "/api/paiements/initier-mobile/" : "/api/paiements/", {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + token}, body:JSON.stringify({file_attente:Number(document.getElementById("paymentTicketId").value), montant:document.getElementById("paymentAmount").value, mode_paiement:mode, telephone:paymentPhone.value, email:paymentEmail.value})});
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.error || payload.detail || "Le paiement n’a pas pu être enregistré.");
+            bootstrap.Modal.getOrCreateInstance(document.getElementById("queuePaymentModal")).hide();
+            await refreshQueue();
+            if (mobile) {
+                showNotice(`${payload.message} ${payload.fournisseur_message || ""}`);
+                suivrePaiementMobile(payload.paiement_id);
+            } else {
+                showNotice(Number(payload.reste || 0) <= 0
+                    ? "Paiement complet enregistré. Ticket terminé."
+                    : `Paiement enregistré. Reste : ${Number(payload.reste).toLocaleString("fr-FR")} FCFA.`);
+            }
+        } catch (error) {
+            const alert = document.getElementById("queueError"); alert.textContent = error.message; alert.hidden = false;
+        } finally {
+            button.disabled = false;
+            button.textContent = paymentMode.value === "ESPECE" ? "Enregistrer le paiement" : "Envoyer la demande de paiement";
+        }
+    });
+
+    async function suivrePaiementMobile(paiementId) {
+        for (let tentative = 0; tentative < 24; tentative++) {
+            await new Promise(resolve => window.setTimeout(resolve, 5000));
+            try {
+                const response = await fetch(`/api/paiements/${paiementId}/actualiser-mobile/`, {method:"POST", headers:{Authorization:"Bearer " + token}});
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || "Vérification impossible.");
+                if (result.statut !== "EN_ATTENTE") {
+                    await refreshQueue();
+                    showNotice(result.statut === "VALIDE" ? "Paiement mobile confirmé." : `Paiement mobile : ${result.statut.toLowerCase()}.`);
+                    return;
+                }
+            } catch (error) {
+                showNotice(`Paiement toujours en attente de confirmation. ${error.message}`);
+                return;
+            }
+        }
+        showNotice("La demande est toujours en attente. Actualisez l’historique des paiements pour vérifier son statut.");
     }
 
-    loadFile();
+    function showNotice(message) {
+        const notice = document.getElementById("queueNotice");
+        notice.textContent = message;
+        notice.hidden = false;
+        window.setTimeout(() => { notice.hidden = true; }, 5000);
+    }
 });
 </script>
 {% endblock %}

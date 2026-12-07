@@ -27,7 +27,7 @@ class MyTokenObtainPairView(TokenObtainPairView):
 
 
 def get_user_salons(user):
-    return UserSalon.objects.select_related("salon").filter(user=user)
+    return UserSalon.objects.select_related("salon").filter(user=user, actif=True)
 
 
 def serialize_user_salon(user_salon):
@@ -117,7 +117,7 @@ class ProfileAPIView(APIView):
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated]  # ou IsAdmin si restreindre aux admins
+    permission_classes = [permissions.IsAdminUser]
 
 # Register Salon API
 class RegisterSalonAPIView(APIView):

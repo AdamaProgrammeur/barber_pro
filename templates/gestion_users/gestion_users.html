@@ -1,387 +1,778 @@
+
 {% extends "layout/base.html" %}
+{% load static %}
+
+{% block title %}Gestion des utilisateurs | Barber Pro{% endblock %}
+
 {% block content %}
 
-<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
-    <h3>Gestion des Utilisateurs</h3>
-    <button class="btn btn-primary" id="addUserBtn">
-        <i class="fa fa-plus"></i> Nouveau
-    </button>
-</div>
+<style>
+    .team-row-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:nowrap; }
+    .team-row-actions .btn { width:36px; height:36px; display:inline-grid; place-items:center; padding:0; flex:0 0 36px; }
+    @media(max-width:575.98px) { .team-row-actions { justify-content:flex-start; } }
+</style>
 
-<div id="alert-container"></div>
+<div class="container-fluid py-4">
 
-<!-- Recherche -->
-<div class="mb-3">
-    <input type="text" id="searchInput" class="form-control"
-           placeholder="Rechercher par username, email, prénom ou nom...">
-</div>
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Gestion des utilisateurs</h3>
+            <p class="text-muted mb-0">Gérez les accès et suivez les coiffeurs.</p>
+        </div>
 
-<div class="table-responsive">
-    <table class="table table-hover table-bordered mb-0">
-        <thead class="table-dark">
-            <tr>
-                <th>Username</th>
-                <th>Prénom</th>
-                <th>Nom</th>
-                <th>Email</th>
-                <th>Rôle</th>
-                <th width="140">Actions</th>
-            </tr>
-        </thead>
-        <tbody id="users-table"></tbody>
-    </table>
-</div>
+        <button class="btn btn-dark" data-bs-toggle="modal"
+                data-bs-target="#userModal" onclick="ouvrirAjout()">
+            <i class="bi bi-person-plus"></i>
+            Ajouter un utilisateur
+        </button>
+    </div>
 
-<!-- Modal Changer mot de passe -->
-<div class="modal fade" id="pwdModal" tabindex="-1">
-    <div class="modal-dialog modal-sm">
-        <div class="modal-content shadow">
-            <div class="modal-header bg-info text-white">
-                <h5 class="modal-title">
-                    <i class="fa fa-key me-2"></i>Changer le mot de passe
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p class="text-muted mb-3" style="font-size:0.88rem;">
-                    Utilisateur : <strong id="pwd-username-label"></strong>
-                </p>
-                <form id="pwd-form">
-                    <input type="hidden" id="pwd-user-id">
+    <!-- STATISTIQUES -->
+    <div class="row g-3 mb-4">
 
-                    <label class="form-label">Nouveau mot de passe</label>
-                    <div class="input-group mb-3">
-                        <input type="password" id="new-password" class="form-control"
-                               placeholder="Min. 6 caractères" required>
-                        <button type="button" class="btn btn-outline-secondary" id="toggleNewPwd">
-                            <i class="fa fa-eye"></i>
-                        </button>
-                    </div>
-
-                    <label class="form-label">Confirmer le mot de passe</label>
-                    <div class="input-group mb-2">
-                        <input type="password" id="confirm-password" class="form-control"
-                               placeholder="Répéter" required>
-                        <button type="button" class="btn btn-outline-secondary" id="toggleConfirmPwd">
-                            <i class="fa fa-eye"></i>
-                        </button>
-                    </div>
-
-                    <div id="pwd-error" class="text-danger mb-2" style="font-size:0.85rem;"></div>
-
-                    <button type="submit" class="btn btn-info text-white w-100">
-                        Enregistrer
-                    </button>
-                </form>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total utilisateurs</p>
+                    <h3 id="totalUsers">0</h3>
+                </div>
             </div>
         </div>
-    </div>
-</div>
 
-<!-- Modal Modifier utilisateur -->
-<div class="modal fade" id="userModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content shadow">
-            <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title" id="modalTitle">Utilisateur</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Utilisateurs actifs</p>
+                    <h3 class="text-success" id="activeUsers">0</h3>
+                </div>
             </div>
-            <div class="modal-body">
-                <form id="user-form">
-                    <input type="hidden" id="user-id">
+        </div>
 
-                    <label class="form-label">Username</label>
-                    <input type="text" id="username" name="username" class="form-control mb-3" required>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Utilisateurs inactifs</p>
+                    <h3 class="text-danger" id="inactiveUsers">0</h3>
+                </div>
+            </div>
+        </div>
 
-                    <label class="form-label">Prénom</label>
-                    <input type="text" id="first_name" class="form-control mb-3" required>
+    </div>
 
-                    <label class="form-label">Nom</label>
-                    <input type="text" id="last_name" class="form-control mb-3" required>
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div><h5 class="fw-bold mb-1">Suivi des coiffeurs</h5><div class="small text-muted">À payer = commission sur paiements validés − versements déjà enregistrés.</div></div>
+            <button class="btn btn-sm btn-outline-primary" type="button" id="refreshBarberStats"><i class="bi bi-arrow-clockwise me-1"></i>Actualiser</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>Coiffeur</th><th>Tickets</th><th>Terminées</th><th>En cours</th><th>En attente</th><th>Paiements</th><th>Total encaissé</th><th>Commission à payer</th></tr></thead>
+                <tbody id="barberStatsTable"><tr><td colspan="8" class="text-center text-muted py-4">Chargement du suivi…</td></tr></tbody>
+            </table>
+        </div>
+        <div class="px-3 py-2 small text-muted">Les encaissements sont rattachés au coiffeur du ticket. Le nom de la personne qui a enregistré chaque paiement apparaît dans l’historique des paiements.</div>
+    </div>
 
-                    <label class="form-label">Email</label>
-                    <input type="email" id="email" class="form-control mb-3" required>
+    <!-- TABLEAU -->
+    <div class="card border-0 shadow-sm">
 
-                    <!-- Mot de passe uniquement à la création -->
-                    <div id="password-section">
-                        <label class="form-label">Mot de passe</label>
-                        <div class="input-group mb-3">
-                            <input type="password" id="password" class="form-control" placeholder="Min. 6 caractères">
-                            <button type="button" class="btn btn-outline-secondary" id="toggleFormPwd">
-                                <i class="fa fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
+        <div class="card-body">
 
-                    <label class="form-label">Rôle</label>
-                    <select id="role" class="form-select mb-3" required>
-                        <option value="admin">Admin</option>
+            <div class="row g-3 mb-3">
+
+                <div class="col-md-6">
+                    <input type="text" id="searchUser"
+                           class="form-control"
+                           placeholder="Rechercher un utilisateur...">
+                </div>
+
+                <div class="col-md-3">
+                    <select id="filterRole" class="form-select">
+                        <option value="">Tous les rôles</option>
+                        <option value="admin">Administrateur</option>
+                        <option value="gerant">Gérant</option>
                         <option value="receptionniste">Réceptionniste</option>
+                        <option value="employe">Employé</option>
+                        <option value="coiffeur">Coiffeur</option>
                     </select>
+                </div>
 
-                    <button type="submit" class="btn btn-success w-100">Enregistrer</button>
-                </form>
+                <div class="col-md-3">
+                    <select id="filterStatus" class="form-select">
+                        <option value="">Tous les statuts</option>
+                        <option value="true">Actifs</option>
+                        <option value="false">Inactifs</option>
+                    </select>
+                </div>
+
             </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Utilisateur</th>
+                            <th>Email</th>
+                            <th>Téléphone</th>
+                            <th>Rôle</th>
+                            <th>Statut</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="usersTable">
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                Chargement...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
         </div>
+
     </div>
+
 </div>
+
+
+<!-- MODAL AJOUT / MODIFICATION -->
+<div class="modal fade" id="userModal" tabindex="-1">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content border-0">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">
+                    Ajouter un utilisateur
+                </h5>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <form id="userForm">
+
+                    <input type="hidden" id="userId">
+
+                    <div class="mb-3" id="usernameGroup">
+                        <label class="form-label">Nom d'utilisateur</label>
+                        <input type="text" id="username"
+                               class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Prénom</label>
+                        <input type="text" id="firstName"
+                               class="form-control">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Nom</label>
+                        <input type="text" id="lastName"
+                               class="form-control">
+                    </div>
+
+                    <div class="mb-3" id="emailGroup">
+                        <label class="form-label">Adresse email</label>
+                        <input type="email" id="email"
+                               class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Téléphone</label>
+                        <input type="text" id="telephone"
+                               class="form-control">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Rôle</label>
+                        <select id="role" class="form-select" required>
+                            <option value="">Sélectionner un rôle</option>
+                            <option value="admin">Administrateur</option>
+                            <option value="gerant">Gérant</option>
+                            <option value="receptionniste">Réceptionniste</option>
+                            <option value="employe">Employé</option>
+                            <option value="coiffeur">Coiffeur (suivi uniquement)</option>
+                        </select>
+                        <div class="form-text" id="roleHelp">Un coiffeur est suivi dans les tickets sans compte de connexion.</div>
+                    </div>
+
+                    <div class="mb-3" id="passwordGroup">
+                        <label class="form-label" id="passwordLabel">Mot de passe</label>
+                        <input type="password" id="password"
+                               class="form-control" autocomplete="new-password">
+                        <div class="form-text" id="passwordHelp"></div>
+                    </div>
+
+                    <div class="mb-3" id="commissionGroup" hidden>
+                        <label class="form-label" for="commissionRate">Commission du coiffeur</label>
+                        <div class="input-group">
+                            <input type="number" id="commissionRate" class="form-control" min="0" max="100" step="0.01" placeholder="Ex. 30" required>
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <div class="form-text">Calculée sur les paiements validés du coiffeur, y compris ses tickets déjà créés.</div>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" id="isActive"
+                               class="form-check-input" checked>
+                        <label class="form-check-label">
+                            Compte actif
+                        </label>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-dark">
+                            Enregistrer
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    const token = localStorage.getItem("access_token");
-    const table = document.getElementById("users-table");
-    const searchInput = document.getElementById("searchInput");
-    const modalElement = document.getElementById("userModal");
-    const modal = new bootstrap.Modal(modalElement);
-    let allUsers = [];
+const API_URL = "/api/usersalon/";
+const ROLE_LABELS = {admin:"Administrateur", gerant:"Gérant", receptionniste:"Réceptionniste", employe:"Employé / barbier", coiffeur:"Coiffeur"};
 
-    function showAlert(msg, type="success") {
-        document.getElementById("alert-container").innerHTML =
-            `<div class="alert alert-${type} alert-dismissible fade show">
-                ${msg}
-                <button class="btn-close" data-bs-dismiss="alert"></button>
-             </div>`;
-    }
+let utilisateurs = [];
 
-    async function fetchUsers() {
-        try {
-            const res = await fetch("/api/usersalon/", {
-                headers: { "Authorization": "Bearer " + token }
-            });
-            if (!res.ok) throw new Error("Erreur chargement utilisateurs");
-            allUsers = await res.json();
-            return allUsers;
-        } catch (err) {
-            showAlert(err.message, "danger");
-            return [];
-        }
-    }
 
-    async function loadUsers() {
-        const users = await fetchUsers();
-        renderTable(users);
-    }
+// CSRF DJANGO
+function getCookie(name) {
+    let cookieValue = null;
 
-    function renderTable(users) {
-        table.innerHTML = "";
-        users.forEach(u => {
-            table.innerHTML += `
-                <tr>
-                    <td>${u.username}</td>
-                    <td>${u.first_name}</td>
-                    <td>${u.last_name}</td>
-                    <td>${u.email}</td>
-                    <td><span class="badge bg-info">${u.role}</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-warning edit-btn" data-id="${u.id}" title="Modifier">
-                            <i class="fa fa-edit"></i>
-                        </button>
-                        <button class="btn btn-sm btn-info pwd-btn" data-id="${u.id}" data-username="${u.username}" title="Changer mot de passe">
-                            <i class="fa fa-key"></i>
-                        </button>
-                        <button class="btn btn-sm btn-danger delete-btn" data-id="${u.id}" title="Supprimer">
-                            <i class="fa fa-trash"></i>
-                        </button>
-                    </td>
-                </tr>
-            `;
-        });
-        attachEvents();
-    }
+    if (document.cookie && document.cookie !== "") {
+        document.cookie.split(";").forEach(cookie => {
+            cookie = cookie.trim();
 
-    function attachEvents() {
-        document.querySelectorAll(".edit-btn").forEach(btn => {
-            btn.onclick = () => editUser(btn.dataset.id);
-        });
-        document.querySelectorAll(".delete-btn").forEach(btn => {
-            btn.onclick = () => deleteUser(btn.dataset.id);
-        });
-        document.querySelectorAll(".pwd-btn").forEach(btn => {
-            btn.onclick = () => openPwdModal(btn.dataset.id, btn.dataset.username);
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(
+                    cookie.substring(name.length + 1)
+                );
+            }
         });
     }
 
-    function openPwdModal(id, username) {
-        document.getElementById("pwd-user-id").value = id;
-        document.getElementById("pwd-username-label").textContent = username;
-        document.getElementById("pwd-form").reset();
-        document.getElementById("pwd-error").textContent = "";
-        new bootstrap.Modal(document.getElementById("pwdModal")).show();
+    return cookieValue;
+}
+
+
+// REQUETE API
+
+async function apiRequest(url, method = "GET", data = null) {
+
+const token =
+    localStorage.getItem("access") ||
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("token");
+
+const headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json"
+};
+
+if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+}
+
+const options = {
+    method,
+    headers,
+    credentials: "same-origin"
+};
+
+if (data !== null) {
+    options.body = JSON.stringify(data);
+}
+
+const response = await fetch(url, options);
+
+const text = await response.text();
+
+console.log("URL :", url);
+console.log("STATUS :", response.status);
+console.log("CONTENT TYPE :", response.headers.get("content-type"));
+console.log("REPONSE SERVEUR :", text);
+
+let result;
+
+try {
+    result = JSON.parse(text);
+} catch (error) {
+    throw new Error(
+        "Erreur HTTP " + response.status +
+        " : Django ne renvoie pas du JSON. Consulte la console F12."
+    );
+}
+
+if (!response.ok) {
+    throw new Error(
+        result.detail || JSON.stringify(result)
+    );
+}
+
+return result;
+}
+
+// CHARGER LES UTILISATEURS
+async function chargerUtilisateurs() {
+
+    const tbody = document.getElementById("usersTable");
+
+    try {
+
+        const data = await apiRequest(API_URL);
+
+        utilisateurs = Array.isArray(data)
+            ? data
+            : (data.results || []);
+
+        afficherUtilisateurs();
+
+        actualiserStatistiques();
+        chargerStatistiquesCoiffeurs();
+
+    } catch (error) {
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center text-danger py-4">
+                    ${error.message}
+                </td>
+            </tr>
+        `;
+
     }
 
-    document.getElementById("pwd-form").addEventListener("submit", async function(e) {
-        e.preventDefault();
-        const id = document.getElementById("pwd-user-id").value;
-        const newPwd = document.getElementById("new-password").value;
-        const confirmPwd = document.getElementById("confirm-password").value;
-        const errEl = document.getElementById("pwd-error");
+}
 
-        if (newPwd.length < 6) {
-            errEl.textContent = "Le mot de passe doit contenir au moins 6 caractères.";
+async function chargerStatistiquesCoiffeurs() {
+    const tbody = document.getElementById("barberStatsTable");
+    try {
+        const rows = await apiRequest("/api/paiements/statistiques-coiffeurs/");
+        if (!Array.isArray(rows) || !rows.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Aucun coiffeur enregistré.</td></tr>';
             return;
         }
-        if (newPwd !== confirmPwd) {
-            errEl.textContent = "Les mots de passe ne correspondent pas.";
-            return;
-        }
-        errEl.textContent = "";
+        const money = value => `${Number(value || 0).toLocaleString("fr-FR")} FCFA`;
+        tbody.innerHTML = rows.map(row => `
+            <tr>
+                <td><div class="fw-semibold">${escapeHTML(row.coiffeur)}</div><small class="text-muted">${escapeHTML(row.salon)} · ${row.actif ? "Actif" : "Inactif"}</small></td>
+                <td>${row.nombre_tickets}</td>
+                <td><span class="badge text-bg-success">${row.prestations_terminees}</span></td>
+                <td>${row.prestations_en_cours}</td>
+                <td>${row.prestations_en_attente}</td>
+                <td>${row.nombre_paiements}</td>
+                <td class="fw-semibold text-success">${money(row.montant_encaisse)}</td>
+                <td><div>Taux : <strong>${Number(row.pourcentage_commission || 0).toLocaleString("fr-FR")} %</strong></div><small class="text-muted">Calculée : ${money(row.commission_generee)} · Déjà payée : ${money(row.commission_versee)}</small><div class="fw-bold text-success">Reste à payer : ${money(row.commission_a_reverser)}</div><button class="btn btn-sm btn-outline-success mt-1" type="button" onclick="verserCommission(${row.coiffeur_id}, ${Number(row.commission_a_reverser)})" ${Number(row.commission_a_reverser) <= 0 ? "disabled" : ""}><i class="bi bi-cash-coin me-1"></i>Enregistrer un paiement</button></td>
+            </tr>`).join("");
+    } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-4">${escapeHTML(error.message || "Impossible de charger le suivi.")}</td></tr>`;
+    }
+}
 
-        const submitBtn = this.querySelector("button[type=submit]");
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Enregistrement...";
+async function verserCommission(coiffeurId, disponible) {
+    const montant = prompt(`Montant du versement (maximum ${Number(disponible).toLocaleString("fr-FR")} FCFA) :`);
+    if (montant === null) return;
+    try {
+        await apiRequest("/api/paiements/verser-commission/", "POST", {
+            coiffeur_id: coiffeurId,
+            montant: montant.trim().replace(/\s/g, "").replace(",", ".")
+        });
+        await chargerStatistiquesCoiffeurs();
+    } catch (error) {
+        alert(error.message);
+    }
+}
 
-        try {
-            const res = await fetch(`/api/usersalon/${id}/`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token
-                },
-                body: JSON.stringify({ password: newPwd })
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(JSON.stringify(data));
-            bootstrap.Modal.getInstance(document.getElementById("pwdModal")).hide();
-            showAlert("Mot de passe modifié avec succès.", "success");
-        } catch (err) {
-            errEl.textContent = "Erreur : " + err.message;
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = "Enregistrer";
-        }
+
+// AFFICHER LES UTILISATEURS
+function afficherUtilisateurs() {
+
+    const tbody = document.getElementById("usersTable");
+
+    const recherche = document.getElementById("searchUser")
+        .value.toLowerCase();
+
+    const role = document.getElementById("filterRole").value;
+
+    const statut = document.getElementById("filterStatus").value;
+
+    const filtres = utilisateurs.filter(user => {
+
+        const nom = (
+            (user.username || "") + " " +
+            (user.first_name || "") + " " +
+            (user.last_name || "") + " " +
+            (user.email || "")
+        ).toLowerCase();
+
+        const matchRecherche = nom.includes(recherche);
+
+        const matchRole = !role || user.role === role;
+
+        const actifDansSalon = user.is_active && user.actif;
+        const matchStatut = statut === "" || String(actifDansSalon) === statut;
+
+        return matchRecherche && matchRole && matchStatut;
+
     });
 
-    function editUser(id) {
-        const user = allUsers.find(u => u.id == id);
-        if (!user) return;
-        document.getElementById("modalTitle").innerText = "Modifier utilisateur";
-        document.getElementById("user-id").value = user.id;
-        document.getElementById("username").value = user.username;
-        document.getElementById("first_name").value = user.first_name;
-        document.getElementById("last_name").value = user.last_name;
-        document.getElementById("email").value = user.email;
-        document.getElementById("role").value = user.role.toLowerCase();
-        // Cacher le champ mot de passe en mode modification
-        document.getElementById("password-section").style.display = "none";
-        document.getElementById("password").required = false;
-        document.getElementById("password").value = "";
-        modal.show();
+
+    if (filtres.length === 0) {
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center py-4 text-muted">
+                    Aucun utilisateur trouvé.
+                </td>
+            </tr>
+        `;
+
+        return;
     }
 
-    async function deleteUser(id) {
-        const container = document.getElementById("alert-container");
-        container.innerHTML = `
-            <div class="alert alert-warning alert-dismissible fade show" role="alert">
-                Confirmer suppression ?
-                <button id="confirm-delete" class="btn btn-sm btn-danger ms-2">Oui</button>
-                <button id="cancel-delete" class="btn btn-sm btn-secondary ms-1">Non</button>
-            </div>`;
-        document.getElementById("confirm-delete").onclick = async () => {
-            container.innerHTML = '';
-            try {
-                const res = await fetch(`/api/usersalon/${id}/`, {
-                    method: "DELETE",
-                    headers: { "Authorization": "Bearer " + token }
-                });
-                if (!res.ok) throw new Error("Erreur suppression");
-                showAlert("Utilisateur supprimé");
-                await loadUsers();
-            } catch (err) {
-                showAlert(err.message, "danger");
-            }
-        };
-        document.getElementById("cancel-delete").onclick = () => container.innerHTML = '';
-    }
 
-    document.getElementById("addUserBtn").onclick = () => {
-        document.getElementById("modalTitle").innerText = "Nouvel utilisateur";
-        document.getElementById("user-form").reset();
-        document.getElementById("user-id").value = "";
-        document.getElementById("password-section").style.display = "block";
-        document.getElementById("password").required = true;
-        modal.show();
-    };
+    tbody.innerHTML = filtres.map(user => {
 
-    document.getElementById("user-form").addEventListener("submit", async function(e) {
+        const actif = user.is_active && user.actif;
+
+        return `
+            <tr>
+
+                <td>
+                    <div class="fw-semibold">
+                        ${escapeHTML(user.first_name || "")}
+                        ${escapeHTML(user.last_name || "")}
+                    </div>
+                    <small class="text-muted">
+                        ${user.role === "coiffeur" ? "Coiffeur suivi sans accès logiciel" : `@${escapeHTML(user.username || "")}`}
+                    </small>
+                </td>
+
+                <td>${user.role === "coiffeur" ? "—" : escapeHTML(user.email || "-")}</td>
+
+                <td>${escapeHTML(user.telephone || "-")}</td>
+
+                <td>
+                    <span class="badge bg-primary">
+                        ${escapeHTML(ROLE_LABELS[user.role] || user.role || "-")}
+                    </span>
+                </td>
+
+                <td>
+                    <span class="badge ${actif ? "bg-success" : "bg-danger"}">
+                        ${actif ? "Actif" : "Inactif"}
+                    </span>
+                </td>
+
+                <td>
+                  <div class="team-row-actions">
+                    <button class="btn btn-sm btn-outline-primary"
+                        type="button" title="Modifier" aria-label="Modifier ${escapeHTML(user.first_name || user.username)}"
+                        onclick="modifierUtilisateur(${user.id})">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+
+                    <button class="btn btn-sm btn-outline-warning"
+                        type="button" title="${actif ? "Désactiver" : "Activer"}" aria-label="${actif ? "Désactiver" : "Activer"} ${escapeHTML(user.first_name || user.username)}"
+                        onclick="changerStatut(${user.id})">
+                        <i class="bi bi-power"></i>
+                    </button>
+
+                    <button class="btn btn-sm btn-outline-danger"
+                        type="button" title="Retirer du salon" aria-label="Retirer ${escapeHTML(user.first_name || user.username)} du salon"
+                        onclick="supprimerUtilisateur(${user.id})">
+                        <i class="bi bi-person-x"></i>
+                    </button>
+                  </div>
+                </td>
+
+            </tr>
+        `;
+
+    }).join("");
+
+}
+
+
+// SECURISER L'AFFICHAGE HTML
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+
+// STATISTIQUES
+function actualiserStatistiques() {
+
+    document.getElementById("totalUsers").textContent =
+        utilisateurs.length;
+
+    document.getElementById("activeUsers").textContent =
+        utilisateurs.filter(u => u.is_active && u.actif).length;
+
+    document.getElementById("inactiveUsers").textContent =
+        utilisateurs.filter(u => !u.is_active || !u.actif).length;
+
+}
+
+let editingHasUsablePassword = true;
+
+function actualiserChampsRole() {
+    const role = document.getElementById("role").value;
+    const isBarber = role === "coiffeur";
+    const hasRole = Boolean(role);
+    const isEditing = Boolean(document.getElementById("userId").value);
+    const isBarberRole = ["coiffeur", "employe"].includes(role);
+    document.getElementById("usernameGroup").hidden = isBarber || !hasRole;
+    document.getElementById("emailGroup").hidden = isBarber || !hasRole;
+    document.getElementById("passwordGroup").hidden = isBarber || !hasRole;
+    document.getElementById("commissionGroup").hidden = !isBarberRole;
+    document.getElementById("commissionRate").required = isBarberRole;
+    document.getElementById("username").required = !isBarber && hasRole;
+    document.getElementById("email").required = !isBarber && hasRole;
+    document.getElementById("password").required = !isBarber && hasRole && (!isEditing || !editingHasUsablePassword);
+    document.getElementById("roleHelp").textContent = isBarber
+        ? "Le coiffeur est suivi dans les tickets sans identifiant de connexion."
+        : hasRole ? "Ce rôle utilise un compte pour se connecter." : "Choisissez un rôle.";
+    document.getElementById("passwordHelp").textContent = isEditing && !document.getElementById("password").required
+        ? "Laissez vide pour garder le mot de passe actuel."
+        : "";
+}
+
+
+// OUVRIR AJOUT
+function ouvrirAjout() {
+
+    document.getElementById("userForm").reset();
+    document.getElementById("commissionRate").value = "";
+
+    document.getElementById("userId").value = "";
+
+    document.getElementById("modalTitle").textContent =
+        "Ajouter un utilisateur";
+
+    editingHasUsablePassword = true;
+    actualiserChampsRole();
+    document.getElementById("isActive").checked = true;
+
+}
+
+
+// MODIFIER UTILISATEUR
+function modifierUtilisateur(id) {
+
+    const user = utilisateurs.find(u => u.id === id);
+
+    if (!user) return;
+
+    document.getElementById("userId").value = user.id;
+
+    document.getElementById("username").value = user.role === "coiffeur" ? "" : (user.username || "");
+
+    document.getElementById("firstName").value = user.first_name || "";
+
+    document.getElementById("lastName").value = user.last_name || "";
+
+    document.getElementById("email").value = user.role === "coiffeur" ? "" : (user.email || "");
+
+    document.getElementById("telephone").value = user.telephone || "";
+    document.getElementById("commissionRate").value = user.pourcentage_commission || 0;
+
+    document.getElementById("role").value = user.role || "";
+
+    document.getElementById("isActive").checked = user.is_active;
+
+    document.getElementById("password").value = "";
+    editingHasUsablePassword = Boolean(user.has_usable_password);
+    actualiserChampsRole();
+
+    document.getElementById("modalTitle").textContent =
+        "Modifier un utilisateur";
+
+    bootstrap.Modal.getOrCreateInstance(
+        document.getElementById("userModal")
+    ).show();
+
+}
+
+
+// ENREGISTRER
+document.getElementById("role").addEventListener("change", actualiserChampsRole);
+
+document.getElementById("userForm").addEventListener("submit",
+    async function(e) {
+
         e.preventDefault();
-        const id = document.getElementById("user-id").value;
-        const usernameVal = document.getElementById("username").value.trim();
-        const emailVal = document.getElementById("email").value.trim();
-        const roleVal = document.getElementById("role").value.toLowerCase();
 
-        const payload = {
-            username: usernameVal,
-            first_name: document.getElementById("first_name").value,
-            last_name: document.getElementById("last_name").value,
-            email: emailVal,
-            role: roleVal
+        const id = document.getElementById("userId").value;
+
+        const role = document.getElementById("role").value;
+        const isBarber = role === "coiffeur";
+        const data = {
+            first_name: document.getElementById("firstName").value,
+            last_name: document.getElementById("lastName").value,
+            telephone: document.getElementById("telephone").value,
+            role,
+            is_active: document.getElementById("isActive").checked
         };
+        if (["coiffeur", "employe"].includes(role)) {
+            data.pourcentage_commission = document.getElementById("commissionRate").value;
+        }
 
-        if (!usernameVal) return showAlert("Le nom d'utilisateur est requis.", "danger");
-        if (!emailVal) return showAlert("L'email est requis.", "danger");
-
-        const passwordVal = document.getElementById("password").value;
-        if (!id && !passwordVal) return showAlert("Le mot de passe est obligatoire pour créer un utilisateur.", "danger");
-        if (!id && passwordVal.length < 6) return showAlert("Le mot de passe doit contenir au moins 6 caractères.", "danger");
-        if (!id) payload.password = passwordVal;
-
-        const url = id ? `/api/usersalon/${id}/` : "/api/usersalon/";
-        const method = id ? "PUT" : "POST";
+        const password = document.getElementById("password").value;
+        if (!isBarber) {
+            data.username = document.getElementById("username").value;
+            data.email = document.getElementById("email").value;
+            if (password) data.password = password;
+        }
 
         try {
-            const res = await fetch(url, {
-                method: method,
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + token
-                },
-                body: JSON.stringify(payload)
-            });
 
-            const data = await res.json();
-            if (res.ok) {
-                showAlert("Utilisateur enregistré");
-                bootstrap.Modal.getInstance(document.getElementById("userModal")).hide();
-                await loadUsers();
+            if (id) {
+
+                await apiRequest(
+                    API_URL + id + "/",
+                    "PATCH",
+                    data
+                );
+
+                alert("Utilisateur modifié avec succès.");
+
             } else {
-                showAlert("Erreur : " + JSON.stringify(data), "danger");
+
+                await apiRequest(
+                    API_URL,
+                    "POST",
+                    data
+                );
+
+                alert("Utilisateur ajouté avec succès.");
+
             }
-        } catch (err) {
-            showAlert("Erreur : " + err.message, "danger");
+
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById("userModal")
+            ).hide();
+
+            chargerUtilisateurs();
+
+        } catch (error) {
+
+            alert(error.message);
+
         }
-    });
 
-    searchInput.addEventListener("keyup", function () {
-        const keyword = this.value.toLowerCase();
-        const filtered = allUsers.filter(u =>
-            u.username.toLowerCase().includes(keyword) ||
-            u.email.toLowerCase().includes(keyword) ||
-            u.first_name.toLowerCase().includes(keyword) ||
-            u.last_name.toLowerCase().includes(keyword)
+    }
+);
+
+
+// CHANGER STATUT
+async function changerStatut(id) {
+
+    const user = utilisateurs.find(u => u.id === id);
+
+    if (!user) return;
+
+    const confirmation = confirm(
+        `Voulez-vous ${user.is_active ? "désactiver" : "activer"} cet utilisateur ?`
+    );
+
+    if (!confirmation) return;
+
+    try {
+
+        await apiRequest(
+            API_URL + id + "/",
+            "PATCH",
+            {
+                is_active: !user.is_active
+            }
         );
-        renderTable(filtered);
-    });
 
-    loadUsers();
+        chargerUtilisateurs();
 
-    // Toggle password dans le modal création
-    document.getElementById("toggleFormPwd").addEventListener("click", function() {
-        const input = document.getElementById("password");
-        const isText = input.type === "text";
-        input.type = isText ? "password" : "text";
-        this.querySelector("i").className = isText ? "fa fa-eye" : "fa fa-eye-slash";
-    });
+    } catch (error) {
 
-    // Toggle affichage mot de passe dans modal changement
-    [["toggleNewPwd", "new-password"], ["toggleConfirmPwd", "confirm-password"]].forEach(([btnId, inputId]) => {
-        document.getElementById(btnId).addEventListener("click", function() {
-            const input = document.getElementById(inputId);
-            const isText = input.type === "text";
-            input.type = isText ? "password" : "text";
-            this.querySelector("i").className = isText ? "fa fa-eye" : "fa fa-eye-slash";
-        });
-    });
-});
+        alert(error.message);
+
+    }
+
+}
+
+
+// SUPPRIMER
+async function supprimerUtilisateur(id) {
+
+    if (!confirm("Retirer cet utilisateur du salon ? Son historique de prestations et de paiements sera conservé.")) {
+        return;
+    }
+
+    try {
+
+        await apiRequest(
+            API_URL + id + "/",
+            "DELETE"
+        );
+
+        alert("Accès retiré. L’historique est conservé.");
+
+        chargerUtilisateurs();
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+
+// RECHERCHE ET FILTRES
+document.getElementById("searchUser")
+    .addEventListener("input", afficherUtilisateurs);
+
+document.getElementById("filterRole")
+    .addEventListener("change", afficherUtilisateurs);
+
+document.getElementById("filterStatus")
+    .addEventListener("change", afficherUtilisateurs);
+
+document.getElementById("refreshBarberStats")
+    .addEventListener("click", chargerStatistiquesCoiffeurs);
+
+window.setInterval(() => {
+    if (!document.hidden) chargerStatistiquesCoiffeurs();
+}, 15000);
+
+
+// INITIALISATION
+document.addEventListener("DOMContentLoaded", chargerUtilisateurs);
+
 </script>
 
 {% endblock %}

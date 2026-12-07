@@ -1,54 +1,51 @@
 <!-- ===== SIDEBAR ===== -->
-<aside id="sidebar">
+<aside id="sidebar" aria-label="Navigation principale">
 
     <!-- Header salon -->
     <div class="sb-header">
         <div class="sb-logo-wrap">
-            <img id="sidebarSalonLogo" src="/static/images/default_logo.png" alt="Logo">
+            <img id="sidebarSalonLogo" src="/static/images/default_logo.png" alt="Logo du salon">
         </div>
         <div class="sb-salon-name" id="sidebarSalonName">BarberPro</div>
-        <div class="sb-user-badge">
-            <i class="bi bi-person-circle"></i>
-            <span id="sidebarUserName">Utilisateur</span>
-        </div>
+        <div class="sb-user-badge"><i class="bi bi-person-circle"></i><span id="sidebarUserName">Utilisateur</span></div>
     </div>
 
     <!-- Navigation -->
     <nav class="sb-nav" id="sidebarLinks"></nav>
 
-    <!-- Footer déconnexion -->
-    <div class="sb-footer">
-        <form method="post" action="{% url 'logout_page' %}">
-            {% csrf_token %}
-            <button type="submit" class="sb-logout-btn">
-                <i class="bi bi-box-arrow-left"></i>
-                <span>Déconnexion</span>
-            </button>
-        </form>
-    </div>
 </aside>
 
-<!-- Bouton hamburger mobile -->
-<button id="toggleSidebar" class="sb-toggle" style="display:none;">
+<!-- Bouton menu (3 traits) : ouvre/ferme le menu -->
+<button id="toggleSidebar" class="sb-toggle" type="button"
+        aria-label="Ouvrir le menu" aria-controls="sidebar" aria-expanded="false" style="display:none;">
     <i class="bi bi-list"></i>
 </button>
 
-<!-- Backdrop mobile -->
+<!-- Fond sombre (mobile) -->
 <div id="sidebarBackdrop"></div>
+
+<script>
+/* Applique l'état "menu replié" avant l'affichage pour éviter tout clignotement (ordinateur seulement) */
+try {
+    if (localStorage.getItem("sb_collapsed") === "1") document.body.classList.add("sb-collapsed");
+} catch (e) {}
+</script>
 
 <style>
 /* ===== VARIABLES ===== */
 :root {
     --sb-width: 260px;
-    --sb-bg1: #0a1628;
-    --sb-bg2: #0f2044;
-    --sb-accent: #3b82f6;
-    --sb-accent-soft: rgba(59,130,246,0.15);
-    --sb-text: #cbd5e1;
-    --sb-text-muted: #64748b;
-    --sb-border: rgba(255,255,255,0.06);
-    --sb-hover: rgba(255,255,255,0.07);
+    --sb-bg1: #06152f;
+    --sb-bg2: #0b2854;
+    --sb-accent: #ff9b16;
+    --sb-accent-soft: rgba(255,146,0,0.15);
+    --sb-text: #CBD5E1;
+    --sb-text-muted: #94A3B8;
+    --sb-border: rgba(255,255,255,0.08);
+    --sb-hover: rgba(255,255,255,0.12);
     --sb-radius: 10px;
+    --sb-btn: 40px;
+    --sb-btn-top: 8px;
 }
 
 /* ===== SIDEBAR BASE ===== */
@@ -57,22 +54,25 @@
     top: 0; left: 0;
     width: var(--sb-width);
     height: 100vh;
+    height: 100dvh;
     background: linear-gradient(180deg, var(--sb-bg1) 0%, var(--sb-bg2) 100%);
     display: none;
     flex-direction: column;
     z-index: 1040;
     box-shadow: 4px 0 24px rgba(0,0,0,0.35);
     border-right: 1px solid var(--sb-border);
+    transform: translateX(-100%);              /* mobile : caché par défaut */
     transition: transform 0.28s cubic-bezier(.4,0,.2,1);
     overflow: hidden;
 }
+#sidebar.open { transform: translateX(0); }
 
 /* ===== HEADER ===== */
 .sb-header {
     padding: 24px 20px 20px;
     border-bottom: 1px solid var(--sb-border);
     text-align: center;
-    background: rgba(0,0,0,0.15);
+    background: rgba(255,255,255,0.1);
     flex-shrink: 0;
 }
 
@@ -90,11 +90,7 @@
     border: 2px solid rgba(59,130,246,0.4);
 }
 
-.sb-logo-wrap img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
+.sb-logo-wrap img { width: 100%; height: 100%; object-fit: cover; }
 
 .sb-salon-name {
     font-size: 1rem;
@@ -120,12 +116,7 @@
     max-width: 100%;
     overflow: hidden;
 }
-
-.sb-user-badge span {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
+.sb-user-badge span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ===== NAV ===== */
 .sb-nav {
@@ -135,67 +126,80 @@
     scrollbar-width: thin;
     scrollbar-color: rgba(255,255,255,0.1) transparent;
 }
-
 .sb-nav::-webkit-scrollbar { width: 4px; }
-.sb-nav::-webkit-scrollbar-thumb {
-    background: rgba(255,255,255,0.1);
-    border-radius: 4px;
-}
+.sb-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
 
-/* Section label */
 .sb-section-label {
     font-size: 0.65rem;
     font-weight: 700;
     letter-spacing: 1.2px;
     text-transform: uppercase;
     color: var(--sb-text-muted);
-    padding: 14px 12px 6px;
+    padding: 14px 14px 6px;          /* même retrait gauche que les liens → alignement */
 }
 
-/* Lien */
+.sb-nav-group { margin-top: 8px; }
+.sb-nav-group > summary {
+    display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:var(--sb-radius);
+    color:var(--sb-text); cursor:pointer; font-size:.875rem; font-weight:600; list-style:none;
+}
+.sb-nav-group > summary::-webkit-details-marker { display:none; }
+.sb-nav-group > summary:hover { background:var(--sb-hover); color:#fff; }
+.sb-nav-group > summary > i:first-child { width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; color:var(--sb-text-muted); }
+.sb-nav-group > summary span { flex:1; }
+.sb-group-chevron { font-size:.72rem; transition:transform .18s ease; }
+.sb-nav-group[open] .sb-group-chevron { transform:rotate(180deg); }
+.sb-subnav { margin:3px 0 0 12px; padding-left:8px; border-left:1px solid var(--sb-border); }
+.sb-subnav .sb-link { padding:9px 10px; font-size:.83rem; }
+
+/* Lien : bordure transparente par défaut pour que l'état actif ne décale rien */
 .sb-link {
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 10px 14px;
+    border: 1px solid transparent;
     border-radius: var(--sb-radius);
     color: var(--sb-text);
     text-decoration: none;
     font-size: 0.875rem;
     font-weight: 500;
-    transition: all 0.18s ease;
+    line-height: 1.2;
+    transition: background 0.18s ease, color 0.18s ease;
     margin-bottom: 2px;
     position: relative;
 }
+.sb-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .sb-link i {
     font-size: 1.05rem;
-    width: 20px;
-    text-align: center;
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--sb-text-muted);
     transition: color 0.18s;
     flex-shrink: 0;
 }
 
-.sb-link:hover {
-    background: var(--sb-hover);
-    color: #f1f5f9;
-}
-
+.sb-link:hover { background: var(--sb-hover); color: #f1f5f9; }
 .sb-link:hover i { color: var(--sb-accent); }
+
+.sb-link:focus-visible,
+.sb-toggle:focus-visible,
+.sb-logout-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 
 .sb-link.active {
     background: var(--sb-accent-soft);
     color: #93c5fd;
-    border: 1px solid rgba(59,130,246,0.2);
+    border-color: rgba(59,130,246,0.2);
 }
-
 .sb-link.active i { color: var(--sb-accent); }
-
 .sb-link.active::before {
     content: '';
     position: absolute;
-    left: 0; top: 20%; bottom: 20%;
+    left: -1px; top: 20%; bottom: 20%;
     width: 3px;
     background: var(--sb-accent);
     border-radius: 0 3px 3px 0;
@@ -208,7 +212,6 @@
     flex-shrink: 0;
     background: rgba(0,0,0,0.1);
 }
-
 .sb-logout-btn {
     width: 100%;
     display: flex;
@@ -223,39 +226,35 @@
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.18s;
+    transition: background 0.18s, color 0.18s, border-color 0.18s;
 }
+.sb-logout-btn:hover { background: rgba(255,255,255,0.22); color: #fff; border-color: rgba(255,255,255,0.4); }
 
-.sb-logout-btn:hover {
-    background: rgba(239,68,68,0.22);
-    color: #fecaca;
-    border-color: rgba(239,68,68,0.4);
-}
-
-/* ===== HAMBURGER ===== */
+/* ===== BOUTON 3 TRAITS ===== */
 .sb-toggle {
     position: fixed;
-    top: 12px;
+    top: var(--sb-btn-top);
     left: 12px;
     z-index: 1050;
-    width: 40px;
-    height: 40px;
+    width: var(--sb-btn);
+    height: var(--sb-btn);
+    padding: 0;
     border-radius: 10px;
     background: #1d4ed8;
     border: none;
     color: #fff;
-    font-size: 1.2rem;
+    font-size: 1.35rem;
+    line-height: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     box-shadow: 0 4px 12px rgba(29,78,216,0.4);
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.2s, left 0.28s cubic-bezier(.4,0,.2,1);
 }
-
 .sb-toggle:hover { background: #1e40af; }
 
-/* ===== BACKDROP ===== */
+/* ===== FOND SOMBRE (mobile) ===== */
 #sidebarBackdrop {
     display: none;
     position: fixed;
@@ -264,88 +263,279 @@
     backdrop-filter: blur(2px);
     z-index: 1035;
 }
+body.sb-lock { overflow: hidden; }
 
-/* ===== RESPONSIVE ===== */
-@media (max-width: 767.98px) {
-    #sidebar {
-        transform: translateX(-100%);
+/* ===== BARRE DU HAUT : laisse la place au bouton ===== */
+#mainNavbar { transition: padding-left 0.28s cubic-bezier(.4,0,.2,1); padding-left: 60px; }
+
+/* ===== ORDINATEUR (≥ 992px, même seuil que .content dans base.html) ===== */
+@media (min-width: 992px) {
+    #sidebar { transform: translateX(0); }
+    body.sb-collapsed #sidebar { transform: translateX(-100%); box-shadow: none; }
+
+    /* le bouton se place juste à droite du menu, aligné avec la barre du haut */
+    .sb-toggle { left: calc(var(--sb-width) + 12px); }
+    body.sb-collapsed .sb-toggle { left: 12px; }
+
+    #mainNavbar { padding-left: calc(var(--sb-width) + 60px); }
+    body.sb-collapsed #mainNavbar { padding-left: 60px; }
+
+    .content { transition: margin-left 0.28s cubic-bezier(.4,0,.2,1); }
+    body.sb-collapsed .content { margin-left: 0; }
+
+    #sidebarBackdrop { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sidebar, .sb-toggle, #mainNavbar, .content { transition: none !important; }
+}
+
+
+/* ===== BARBER PRO DESIGN ===== */
+
+body {
+    background: radial-gradient(ellipse at 92% 0%, rgba(11,78,203,.07), transparent 34rem), linear-gradient(180deg,#f7f9fd 0%,#eff3f9 100%) !important;
+    color: #0B1730;
+    font-family: "Manrope", "Segoe UI", Arial, sans-serif;
+}
+
+#sidebar {
+    background: linear-gradient(180deg, #06152f 0%, #09234b 58%, #0b2f65 100%);
+    box-shadow: 8px 0 30px rgba(7,26,56,.23);
+}
+
+.sb-link.active {
+    background: linear-gradient(100deg, rgba(255,146,0,.22), rgba(255,146,0,.1));
+    color: #ffd18b;
+    border-color: rgba(255,146,0,.3);
+    box-shadow: inset 3px 0 #ff9200;
+}
+
+.sb-link.active i {
+    color: #ffb443;
+}
+
+.sb-link:hover i {
+    color: #BFDBFE;
+}
+
+.sb-toggle {
+    background: #ff9200;
+    color: #10203a;
+    box-shadow: 0 5px 16px rgba(255,146,0,.3);
+}
+
+.sb-toggle:hover {
+    background: #ffad32;
+}
+
+.sb-logo-wrap { border:2px solid rgba(255,146,0,.82); box-shadow:0 6px 20px rgba(255,146,0,.18); }
+.sb-link { transition:transform .18s ease, background .18s ease, color .18s ease, border-color .18s ease; }
+.sb-link:hover { transform:translateX(3px); }
+
+#mainNavbar {
+    background: var(--navbar-bg, #FFFFFF) !important;
+    border-bottom: 1px solid var(--border-color, #E5E7EB);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+}
+
+#mainNavbar .navbar-brand {
+    color: var(--text-color, #0B1730);
+    font-weight: 800;
+}
+
+.content {
+    background: transparent !important;
+    min-height: 100vh;
+}
+
+.card {
+    background: var(--card-bg, #FFFFFF);
+    color: var(--text-color, #0B1730);
+    border: 1px solid var(--border-color, #E5E7EB);
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(11,23,48,0.05);
+}
+
+.btn-primary {
+    background: linear-gradient(110deg,#0b4ecb,#1763df) !important;
+    border-color: #0b4ecb !important;
+    color: white !important;
+    border-radius: 10px;
+    box-shadow: 0 5px 14px rgba(11,78,203,.2);
+}
+
+.btn-primary:hover {
+    background: #083b9d !important;
+    border-color: #083b9d !important;
+}
+
+.btn-success {
+    background: #ff9200;
+    border-color: #ff9200;
+    color:#14233b;
+    border-radius: 10px;
+}
+
+.table {
+    --bs-table-bg: var(--card-bg, #fff);
+    --bs-table-color: var(--text-color, #0B1730);
+    --bs-table-border-color: var(--border-color, #E5E7EB);
+}
+
+.table thead th {
+    background: var(--primary-soft, #dbeafe);
+    color: var(--text-color, #0B1730);
+    border-color: var(--border-color, #E5E7EB);
+}
+
+.table tbody tr:hover {
+    background: var(--primary-soft, #FFF7ED);
+}
+
+body.dark-mode { background:#071326 !important; color:#e8eef8; }
+body.dark-mode .content { background:transparent !important; }
+
+.sb-logout-btn {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.2);
+    color: #fff;
+}
+
+@media(max-width: 991.98px) {
+    .content {
+        margin-left: 0 !important;
     }
-    #sidebar.open {
-        transform: translateX(0);
-    }
+}
+
+/* Navigation compacte, inspirée du tableau de gestion de référence. */
+.sb-header {
+    display:grid;
+    grid-template-columns:54px minmax(0,1fr);
+    align-items:center;
+    column-gap:12px;
+    padding:20px 18px;
+    text-align:left;
+    background:transparent;
+}
+.sb-logo-wrap { grid-row:span 2; width:54px; height:54px; margin:0; border-radius:15px; }
+.sb-salon-name { margin:0 0 5px; font-size:.95rem; }
+.sb-user-badge { justify-self:start; max-width:100%; padding:2px 0; border:0; background:transparent; color:#91a4bf; font-size:.7rem; }
+.sb-nav { padding:12px 12px; }
+.sb-section-label { padding:15px 12px 8px; color:#8195b1; }
+.sb-link { min-height:44px; padding:10px 12px; border-radius:10px; }
+.sb-link.active { background:linear-gradient(100deg,#ff8612,#f45b0b); color:#fff; border-color:transparent; box-shadow:0 8px 20px rgba(244,91,11,.2); }
+.sb-link.active i { color:#fff; }
+.sb-link.active::before { display:none; }
+.sb-toggle { background:#f1f4f8; color:#10213b; box-shadow:none; border:1px solid #e4eaf2; }
+.sb-toggle:hover { background:#e7edf5; color:#10213b; }
+.sb-logout-btn { justify-content:flex-start; background:transparent; border-color:transparent; color:#cbd5e1; }
+.sb-logout-btn:hover { background:rgba(255,255,255,.1); }
+@media(max-width:575.98px) {
+    .sb-header { padding:18px 16px; }
 }
 </style>
 
 <script>
 document.addEventListener("DOMContentLoaded", async () => {
-    const token       = localStorage.getItem("access_token");
-    const sidebar     = document.getElementById("sidebar");
-    const toggleBtn   = document.getElementById("toggleSidebar");
-    const backdrop    = document.getElementById("sidebarBackdrop");
+    const token        = localStorage.getItem("access_token");
+    const sidebar      = document.getElementById("sidebar");
+    const toggleBtn    = document.getElementById("toggleSidebar");
+    const backdrop     = document.getElementById("sidebarBackdrop");
     const sidebarLinks = document.getElementById("sidebarLinks");
+    const toggleIcon   = toggleBtn.querySelector("i");
 
     if (!token) return;
 
-    let profile = null;
+    let profile = { role: localStorage.getItem("barberpro_role") || "" };
 
     // Profil utilisateur
     try {
         const r = await fetch("/accounts/api/profile/", { headers: { "Authorization": `Bearer ${token}` } });
         if (r.ok) {
             profile = await r.json();
-            const roleLabel = profile.role === "admin" ? "Admin" : "Réceptionniste";
-            document.getElementById("sidebarUserName").textContent = profile.username;
-            document.querySelector(".sb-user-badge span").textContent = `${profile.username} · ${roleLabel}`;
+            if (profile.role) localStorage.setItem("barberpro_role", profile.role);
+            const roleLabels = {admin:"Administrateur", receptionniste:"Réceptionniste", employe:"Barbier", coiffeur:"Coiffeur"};
+            const roleLabel = roleLabels[profile.role] || "Utilisateur";
+            document.getElementById("sidebarUserName").textContent = `${profile.username} · ${roleLabel}`;
+            const homeLink = document.getElementById("navbarHome");
+            if (homeLink) homeLink.href = profile.role === "admin" || profile.role === "employe" || profile.role === "coiffeur" ? "/gestion_file/" : "/crud_file_page/";
         }
-    } catch(e) {}
+    } catch (e) {}
 
     // Logo + nom salon
     try {
         const r = await fetch("/api/settings/logo/", { headers: { "Authorization": `Bearer ${token}` } });
         if (r.ok) {
             const d = await r.json();
-            if (d.logo) document.getElementById("sidebarSalonLogo").src = d.logo;
-            if (d.nom)  document.getElementById("sidebarSalonName").textContent = d.nom;
+            if (d.logo) {
+                document.getElementById("sidebarSalonLogo").src = d.logo;
+            }
+            if (d.nom) {
+                document.getElementById("sidebarSalonName").textContent = d.nom;
+                const navbarName = document.getElementById("salonName");
+                if (navbarName) navbarName.textContent = d.nom;
+            }
         }
-    } catch(e) {}
+    } catch (e) {}
 
-    const role = (profile?.role || "").toLowerCase();
+    const role = String(profile?.role || localStorage.getItem("barberpro_role") || "").trim().toLowerCase();
     const isAdmin = role === "admin";
-    const isReception = role === "receptionniste" || role === "coiffeur";
+    const isReception = role === "receptionniste";
+    const isBarber = role === "employe" || role === "coiffeur";
 
-    if (!isAdmin && !isReception) return;
+    if (!isAdmin && !isReception && !isBarber) return;
 
     sidebar.style.display = "flex";
     toggleBtn.style.display = "flex";
 
     const adminLinks = [
-        { section: "PRINCIPAL" },
-        { text: "Dashboard",          href: "/dashboard/",         icon: "bi-speedometer2" },
-        { section: "GESTION" },
-        { text: "Clients",             href: "/crud_client_page/",  icon: "bi-people" },
-        { text: "Services",            href: "/crud_service_page/", icon: "bi-scissors" },
-        { text: "File d'attente",      href: "/crud_file_page/",    icon: "bi-list-ol" },
-        { text: "Gestion File",        href: "/gestion_file/",      icon: "bi-list-check" },
-        { section: "FINANCES" },
-        { text: "Paiements",           href: "/crud_paiement_page/",icon: "bi-credit-card" },
-        { text: "Dépenses",            href: "/depenses/",          icon: "bi-wallet2" },
-        { section: "ADMINISTRATION" },
-        { text: "Utilisateurs",        href: "/gestion_users/",     icon: "bi-person-gear" },
-        { text: "Paramètres",          href: "/setting/",           icon: "bi-sliders" },
+        { section: "Menu principal" },
+        { text: "Tableau de bord", href: "/dashboard/", icon: "bi-speedometer2" },
+        { text: "Rendez-vous", href: "/rendez-vous/", icon: "bi-calendar-check" },
+        { text: "File du salon", href: "/gestion_file/", icon: "bi-list-check" },
+        { text: "Nouveau ticket", href: "/crud_file_page/", icon: "bi-ticket-perforated" },
+        { text: "Clients", href: "/crud_client_page/", icon: "bi-people" },
+        { text: "Services", href: "/crud_service_page/", icon: "bi-scissors" },
+        { text: "dépenses", href: "/depenses/", icon: "bi-wallet2" },
+        { section: "Administration" },
+        { text: "Gestion de l’équipe", href: "/gestion_users/", icon: "bi-person-gear" },
+        { text: "Paramètres", href: "/setting/", icon: "bi-gear" },
     ];
 
     const receptionLinks = [
-        { section: "GESTION" },
-        { text: "Clients",        href: "/crud_client_page/",  icon: "bi-people" },
-        { text: "File d'attente", href: "/crud_file_page/",    icon: "bi-list-ol" },
-        { text: "Gestion File",   href: "/gestion_file/",      icon: "bi-list-check" },
-        { text: "Paiements",      href: "/crud_paiement_page/",icon: "bi-credit-card" },
+        { text: "Rendez-vous", href: "/rendez-vous/", icon: "bi-calendar-check" },
+        { text: "Générer un ticket", href: "/crud_file_page/", icon: "bi-ticket-perforated" },
     ];
 
-    const links = isAdmin ? adminLinks : receptionLinks;
-    const currentPath = window.location.pathname;
+    const barberLinks = [
+        { text: "File du salon", href: "/gestion_file/", icon: "bi-list-check" },
+    ];
+
+    const links = isAdmin ? adminLinks : isReception ? receptionLinks : barberLinks;
+    const currentPath = window.location.pathname.replace(/\/?$/, "/");
 
     links.forEach(item => {
+        if (item.group) {
+            const group = document.createElement("details");
+            group.className = "sb-nav-group";
+            const isCurrentGroup = item.links.some(link => currentPath === link.href);
+            group.open = isCurrentGroup;
+            group.innerHTML = `<summary><i class="bi ${item.icon}"></i><span>${item.group}</span><i class="bi bi-chevron-down sb-group-chevron"></i></summary>`;
+            const subnav = document.createElement("div");
+            subnav.className = "sb-subnav";
+            item.links.forEach(link => {
+                const a = document.createElement("a");
+                a.className = "sb-link" + (currentPath === link.href ? " active" : "");
+                if (currentPath === link.href) a.setAttribute("aria-current", "page");
+                a.href = link.href;
+                a.innerHTML = `<i class="bi ${link.icon}"></i><span>${link.text}</span>`;
+                subnav.appendChild(a);
+            });
+            group.appendChild(subnav);
+            sidebarLinks.appendChild(group);
+            return;
+        }
         if (item.section) {
             const label = document.createElement("div");
             label.className = "sb-section-label";
@@ -355,41 +545,55 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         const a = document.createElement("a");
         a.className = "sb-link" + (currentPath === item.href ? " active" : "");
+        if (currentPath === item.href) a.setAttribute("aria-current", "page");
         a.href = item.href;
         a.innerHTML = `<i class="bi ${item.icon}"></i><span>${item.text}</span>`;
         sidebarLinks.appendChild(a);
     });
 
-    // Mobile toggle
-    const isMobile = () => window.innerWidth < 768;
-    let open = !isMobile();
+    /* ===== Ouverture / fermeture =====
+       - ordinateur (≥ 992px) : replie / déplie le menu (mémorisé)
+       - mobile / tablette    : ouvre le menu par-dessus la page */
+    const isDesktop = () => window.matchMedia("(min-width: 992px)").matches;
 
-    function openSidebar() {
-        sidebar.classList.add("open");
-        backdrop.style.display = "block";
-        open = true;
-    }
-    function closeSidebar() {
-        sidebar.classList.remove("open");
-        backdrop.style.display = "none";
-        open = false;
+    function isOpen() {
+        return isDesktop() ? !document.body.classList.contains("sb-collapsed")
+                           : sidebar.classList.contains("open");
     }
 
-    if (!isMobile()) {
-        sidebar.style.transform = "translateX(0)";
+    function render() {
+        const open = isOpen();
+        toggleBtn.setAttribute("aria-expanded", String(open));
+        toggleBtn.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+        // 3 traits quand fermé, croix quand ouvert sur mobile ; 3 traits tout le temps sur ordinateur
+        toggleIcon.className = "bi " + (!isDesktop() && open ? "bi-x-lg" : "bi-list");
+        backdrop.style.display = (!isDesktop() && open) ? "block" : "none";
+        document.body.classList.toggle("sb-lock", !isDesktop() && open);
     }
 
-    toggleBtn.addEventListener("click", () => open ? closeSidebar() : openSidebar());
-    backdrop.addEventListener("click", closeSidebar);
-
-    window.addEventListener("resize", () => {
-        if (!isMobile()) {
-            sidebar.style.transform = "translateX(0)";
-            backdrop.style.display = "none";
-            open = true;
-        } else if (!open) {
-            sidebar.classList.remove("open");
+    function setOpen(open) {
+        if (isDesktop()) {
+            document.body.classList.toggle("sb-collapsed", !open);
+            try { localStorage.setItem("sb_collapsed", open ? "0" : "1"); } catch (e) {}
+        } else {
+            sidebar.classList.toggle("open", open);
         }
+        render();
+    }
+
+    toggleBtn.addEventListener("click", () => setOpen(!isOpen()));
+    backdrop.addEventListener("click", () => setOpen(false));
+
+    // Échap ferme le menu sur mobile ; un clic sur un lien le ferme aussi
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !isDesktop() && isOpen()) setOpen(false); });
+    sidebarLinks.addEventListener("click", e => { if (!isDesktop() && e.target.closest("a")) setOpen(false); });
+
+    // Changement de taille d'écran : on repart d'un état propre
+    window.matchMedia("(min-width: 992px)").addEventListener("change", () => {
+        sidebar.classList.remove("open");
+        render();
     });
+
+    render();
 });
 </script>

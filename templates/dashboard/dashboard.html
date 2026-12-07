@@ -2,6 +2,8 @@
 
 {% block content %}
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
 <style>
 /* ===== KPI CARDS ===== */
 .kpi-grid {
@@ -122,14 +124,74 @@
 .dash-card .table tbody tr:last-child td { border-bottom: none; }
 
 .empty-row td { color: #94a3b8; font-style: italic; }
+
+.owner-welcome { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+.owner-welcome h1 { font-size:clamp(1.45rem, 2vw, 2rem); font-weight:800; margin:0 0 4px; color:#0b1730; }
+.owner-actions { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:22px; }
+.owner-actions .btn { padding:11px 16px; font-weight:700; border-radius:12px; }
+.owner-today { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:24px; }
+.owner-stat { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:18px; box-shadow:0 4px 16px rgba(11,23,48,.045); }
+.owner-stat-label { color:#64748b; font-size:.86rem; font-weight:600; }
+.owner-stat-value { color:#0b1730; font-size:1.55rem; font-weight:800; margin-top:6px; }
+.owner-stat-icon { color:#f97316; margin-right:7px; }
+.dash-more { margin:8px 0 20px; border:1px solid #e5e7eb; border-radius:14px; background:#fff; overflow:hidden; }
+.dash-more summary { padding:15px 18px; cursor:pointer; font-weight:700; color:#334155; list-style:none; }
+.dash-more summary::-webkit-details-marker { display:none; }
+.dash-more summary:after { content:'+'; float:right; color:#f97316; font-size:1.2rem; line-height:1; }
+.dash-more[open] summary:after { content:'−'; }
+.dash-more-content { padding:0 18px 18px; border-top:1px solid #e5e7eb; }
+.barber-summary { margin:0 0 22px; background:#fff; border:1px solid #e5eaf1; border-radius:14px; overflow:hidden; }
+.barber-summary-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-bottom:1px solid #e9edf2; }
+.barber-summary-head h2 { margin:0; font-size:1rem; font-weight:750; color:#10213b; }
+.barber-summary-head span { color:#718096; font-size:.8rem; }
+.barber-summary .table { margin:0; }
+.barber-summary .table th,.barber-summary .table td { padding:12px 16px; vertical-align:middle; white-space:nowrap; }
+.barber-summary .barber-name { font-weight:700; color:#10213b; }
+.barber-summary .barber-money { color:#c95407; font-weight:750; }
+@media(max-width:767px) { .owner-today { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .owner-stat { padding:14px; } .owner-stat-value { font-size:1.25rem; } }
 </style>
 
-<div class="d-flex align-items-center justify-content-between mb-4">
-    <h4 class="mb-0 fw-bold">Dashboard</h4>
-    <span class="text-muted" style="font-size:.82rem;" id="dashDate"></span>
+<div class="owner-welcome">
+    <div>
+        <div class="text-uppercase small fw-bold text-warning mb-1">Espace propriétaire</div>
+        <h1>Bonjour, bienvenue au salon</h1>
+        <p class="text-muted mb-0">Voici l’essentiel de votre activité du jour.</p>
+    </div>
+    <span class="text-muted" style="font-size:.9rem;" id="dashDate"></span>
 </div>
 
 <div id="salonMessage" class="alert alert-warning" style="display:none;"></div>
+
+<div class="owner-actions" aria-label="Actions rapides">
+    <a href="/crud_file_page/" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Nouveau ticket</a>
+    <a href="/gestion_file/" class="btn btn-outline-primary"><i class="bi bi-list-check me-1"></i>Voir la file</a>
+    <a href="/depenses/" class="btn btn-outline-secondary"><i class="bi bi-wallet2 me-1"></i>Ajouter une dépense</a>
+</div>
+
+<div class="owner-today">
+    <div class="owner-stat"><div class="owner-stat-label"><i class="bi bi-hourglass-split owner-stat-icon"></i>En attente</div><div class="owner-stat-value" id="ownerWaiting">—</div></div>
+    <div class="owner-stat"><div class="owner-stat-label"><i class="bi bi-scissors owner-stat-icon"></i>En prestation</div><div class="owner-stat-value" id="ownerInProgress">—</div></div>
+    <div class="owner-stat"><div class="owner-stat-label"><i class="bi bi-cash-coin owner-stat-icon"></i>Encaissé aujourd’hui</div><div class="owner-stat-value" id="ownerRevenue">—</div></div>
+    <div class="owner-stat"><div class="owner-stat-label"><i class="bi bi-wallet2 owner-stat-icon"></i>Total des dépenses</div><div class="owner-stat-value" id="ownerExpenses">—</div></div>
+    <div class="owner-stat"><div class="owner-stat-label"><i class="bi bi-graph-up-arrow owner-stat-icon"></i>Résultat estimé du jour</div><div class="owner-stat-value" id="ownerNet">—</div></div>
+</div>
+
+<section class="barber-summary" aria-labelledby="barberSummaryTitle">
+    <div class="barber-summary-head">
+        <h2 id="barberSummaryTitle"><i class="bi bi-scissors me-2" style="color:#f46a0b"></i>Activité des coiffeurs</h2>
+        <div class="d-flex align-items-center gap-2"><span>Commission du jour et solde restant à payer</span><button class="btn btn-sm btn-outline-primary" id="refreshBarberSummary" type="button" aria-label="Actualiser les statistiques"><i class="bi bi-arrow-clockwise"></i></button></div>
+    </div>
+    <div class="table-responsive border-0">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Coiffeur</th><th>Taux</th><th>Tickets jour</th><th>Paiements jour</th><th>Encaissé jour</th><th>Total tickets</th><th>Paiements total</th><th>Total encaissé</th><th>Commission du jour</th><th class="text-end">Reste à payer</th></tr></thead>
+            <tbody id="barberSummaryBody"><tr><td colspan="10" class="text-center text-muted py-4">Chargement…</td></tr></tbody>
+        </table>
+    </div>
+</section>
+
+<details class="dash-more">
+    <summary>Voir les autres indicateurs et l’historique</summary>
+    <div class="dash-more-content">
 
 <!-- ===== KPI ROW 1 ===== -->
 <div class="section-heading">Activité</div>
@@ -183,12 +245,42 @@
     </div>
 </div>
 
+<!-- ===== PRODUITS & STOCK ===== -->
+<div class="section-heading">Produits &amp; stock</div>
+<div class="kpi-grid">
+    <div class="kpi-card kpi-blue">
+        <div class="kpi-icon"><i class="bi bi-box-seam"></i></div>
+        <div class="kpi-body"><div class="kpi-value" id="prodTotal">—</div><div class="kpi-label">Produits actifs</div></div>
+    </div>
+    <div class="kpi-card kpi-orange">
+        <div class="kpi-icon"><i class="bi bi-exclamation-triangle"></i></div>
+        <div class="kpi-body"><div class="kpi-value" id="prodLow">—</div><div class="kpi-label">Produits en stock bas</div></div>
+    </div>
+    <div class="kpi-card kpi-teal">
+        <div class="kpi-icon"><i class="bi bi-cash-coin"></i></div>
+        <div class="kpi-body"><div class="kpi-value" id="prodValue">—</div><div class="kpi-label">Valeur du stock</div></div>
+    </div>
+</div>
+<div class="dash-card" id="stockAlertCard" style="display:none;">
+    <div class="dash-card-header">
+        <h5><i class="bi bi-exclamation-triangle me-2 text-warning"></i>À réapprovisionner</h5>
+        <a href="/produits/" class="btn btn-sm btn-outline-warning" style="font-size:.78rem;">Gérer le stock</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead><tr><th>Produit</th><th>Stock</th><th>Seuil</th></tr></thead>
+            <tbody id="stockAlertBody"></tbody>
+        </table>
+    </div>
+</div>
+
 <!-- ===== HISTORIQUE PAIEMENTS 7 JOURS ===== -->
 <div class="section-heading">Historique</div>
 <div class="dash-card">
     <div class="dash-card-header">
         <h5><i class="bi bi-bar-chart-line me-2 text-primary"></i>Paiements — 7 derniers jours</h5>
     </div>
+    <div class="p-3" style="height:260px;"><canvas id="chart7j"></canvas></div>
     <div class="table-responsive">
         <table class="table table-hover">
             <thead><tr><th>Date</th><th>Total encaissé</th></tr></thead>
@@ -229,6 +321,9 @@
     </div>
 </div>
 
+    </div>
+</details>
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const token = localStorage.getItem("access_token");
@@ -253,6 +348,41 @@ document.addEventListener("DOMContentLoaded", function () {
         return `<tr class="empty-row"><td colspan="${cols}" class="text-center py-3">${msg}</td></tr>`;
     }
 
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const money = value => `${Number(value || 0).toLocaleString("fr-FR")} FCFA`;
+
+    async function refreshBarberSummary() {
+        const body = document.getElementById("barberSummaryBody");
+        const button = document.getElementById("refreshBarberSummary");
+        if (button) button.disabled = true;
+        try {
+            const response = await fetch("/api/paiements/statistiques-coiffeurs/", {headers:{Authorization:"Bearer " + token}});
+            const rows = await response.json().catch(() => []);
+            if (!response.ok) throw new Error("Chargement impossible.");
+            body.innerHTML = rows.length ? rows.map(barber => `
+                <tr>
+                    <td class="barber-name">${escapeHtml(barber.coiffeur)}</td>
+                    <td>${Number(barber.pourcentage_commission || 0).toLocaleString("fr-FR")} %</td>
+                    <td>${Number(barber.tickets_aujourd_hui || 0)}</td>
+                    <td>${Number(barber.paiements_aujourd_hui || 0)}</td>
+                    <td class="barber-money">${money(barber.montant_aujourd_hui)}</td>
+                    <td>${Number(barber.nombre_tickets || 0)}</td>
+                    <td>${Number(barber.nombre_paiements || 0)}</td>
+                    <td class="barber-money">${money(barber.montant_encaisse)}</td>
+                    <td class="barber-money">${money(barber.commission_aujourd_hui)}</td>
+                    <td class="text-end barber-money">${money(barber.commission_a_reverser)}</td>
+                </tr>`).join("") : emptyRow(10, "Aucun coiffeur enregistré.");
+        } catch (error) {
+            body.innerHTML = emptyRow(10, error.message);
+        } finally {
+            if (button) button.disabled = false;
+        }
+    }
+
+    document.getElementById("refreshBarberSummary").addEventListener("click", refreshBarberSummary);
+    refreshBarberSummary();
+    window.setInterval(() => { if (!document.hidden) refreshBarberSummary(); }, 15000);
+
     fetch("/api/dashboard/", { headers: { "Authorization": "Bearer " + token } })
     .then(async res => {
         if (res.status === 401) { window.location.href = "/accounts/login/"; return null; }
@@ -269,8 +399,13 @@ document.addEventListener("DOMContentLoaded", function () {
         setText("sommePaiementsTotal",  parseFloat(data.paiements.total_amount_all).toLocaleString() + " FCFA");
         setText("sommePaiementsToday",  parseFloat(data.paiements.total_amount_today).toLocaleString() + " FCFA");
         setText("depensesTotal",        parseFloat(data.depenses.total_all).toLocaleString() + " FCFA");
-        const benefice = parseFloat(data.paiements.total_amount_today) - parseFloat(data.depenses.total_today);
+        setText("ownerExpenses", parseFloat(data.depenses.total_all).toLocaleString("fr-FR") + " FCFA");
+        const benefice = parseFloat(data.paiements.total_amount_today) - parseFloat(data.depenses.total_today) - parseFloat(data.paiements.commission_today || 0);
         setText("beneficeToday", benefice.toLocaleString() + " FCFA");
+        setText("ownerWaiting", data.clients.en_attente ?? 0);
+        setText("ownerInProgress", data.clients.en_cours ?? 0);
+        setText("ownerRevenue", parseFloat(data.paiements.total_amount_today).toLocaleString("fr-FR") + " FCFA");
+        setText("ownerNet", benefice.toLocaleString("fr-FR") + " FCFA");
 
         // Historique paiements 7 jours
         const histoBody = document.getElementById("histoPaiementsBody");
@@ -286,6 +421,42 @@ document.addEventListener("DOMContentLoaded", function () {
                 </td>
             </tr>`;
         });
+
+        // Graphique 7 jours (Chart.js)
+        const canvas = document.getElementById("chart7j");
+        if (canvas && window.Chart) {
+            new Chart(canvas, {
+                type: "bar",
+                data: {
+                    labels: (data.historique_paiements || []).map(h => h.date),
+                    datasets: [{
+                        label: "Encaissé (FCFA)",
+                        data: (data.historique_paiements || []).map(h => h.total),
+                        backgroundColor: "rgba(59,130,246,.75)",
+                        borderRadius: 8,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString("fr-FR") } } }
+                }
+            });
+        }
+
+        // Produits & stock
+        const pr = data.produits || { total: 0, stock_bas: 0, valeur_stock: 0, alertes: [] };
+        setText("prodTotal", pr.total);
+        setText("prodLow", pr.stock_bas);
+        setText("prodValue", parseFloat(pr.valeur_stock).toLocaleString("fr-FR") + " FCFA");
+        if (pr.alertes.length) {
+            document.getElementById("stockAlertCard").style.display = "block";
+            const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+            document.getElementById("stockAlertBody").innerHTML = pr.alertes.map(a => `<tr>
+                <td class="fw-bold">${esc(a.nom)}</td>
+                <td><span class="badge rounded-pill bg-danger">${a.stock}</span></td>
+                <td class="text-muted">${a.stock_min}</td></tr>`).join("");
+        }
 
         // Dernières dépenses
         const depBody = document.getElementById("dernieresDepensesBody");

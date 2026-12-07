@@ -1,21 +1,34 @@
+databases:
+  - name: barberpro-db
+    databaseName: barberpro
+    user: barberpro
+    plan: 0.1c-256mb
+    region: frankfurt
+
 services:
   - type: web
     name: barberpro
     runtime: python
-    buildCommand: pip install -r requirements.txt
-    startCommand: python manage.py migrate && python manage.py create_superuser && gunicorn gestion_coiffure.wsgi:application --bind 0.0.0.0:$PORT
+    plan: 0.5c-512mb
+    region: frankfurt
+    buildCommand: bash build.sh
+    preDeployCommand: python manage.py migrate
+    startCommand: gunicorn gestion_coiffure.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /
+    disk:
+      name: barberpro-media
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: barberpro-db
+          property: connectionString
       - key: SECRET_KEY
         generateValue: true
       - key: DEBUG
-        value: false
-      - key: ALLOWED_HOSTS
-        value: barberpro.onrender.com
-      - key: DEMO_USERNAME
-        value: admin
-      - key: DEMO_EMAIL
-        value: admin@barberpro.app
-      - key: DEMO_PASSWORD
-        value: admin123456
-      - key: DEMO_SALON_NAME
-        value: Salon BarberPro
+        value: "False"
+      - key: DEMO_LOGIN_ENABLED
+        value: "False"
+      - key: MEDIA_ROOT
+        value: /var/data/media

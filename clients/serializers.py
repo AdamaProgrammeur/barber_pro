@@ -6,6 +6,7 @@ class ClientSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
         fields = '__all__'
+        read_only_fields = ('salon',)
     
     def validate_nom(self, value):
         if not value.replace(" ", "").isalpha():
@@ -14,6 +15,8 @@ class ClientSerializer(serializers.ModelSerializer):
 
     
     def validate_telephone(self, value):
+        if not value:
+            return value
         # Enlever espaces et tirets
         numero = re.sub(r'[\s\-]', '', value)
 

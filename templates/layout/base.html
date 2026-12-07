@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -11,6 +12,7 @@
     <!-- Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2">
 
     <!-- =========================
          GLOBAL STYLES + ADMIN PRO
@@ -37,6 +39,22 @@
             --border-color: #1e3a8a;
             --muted-text: #94a3b8;
         }
+
+        body.dark-mode .content { background: var(--bg-color) !important; color: var(--text-color); }
+        body.dark-mode .card,
+        body.dark-mode .modal-content,
+        body.dark-mode .dropdown-menu { background-color: var(--card-bg); color: var(--text-color); border-color: var(--border-color); }
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode textarea { background-color: #111c2e; color: var(--text-color); border-color: var(--border-color); }
+        body.dark-mode .form-control::placeholder,
+        body.dark-mode .form-select option { color: var(--muted-text); }
+        body.dark-mode .table { --bs-table-bg: var(--card-bg); --bs-table-color: var(--text-color); --bs-table-striped-bg: #142238; --bs-table-hover-bg: #1b2c46; --bs-table-border-color: var(--border-color); }
+        body.dark-mode .table thead th { background: #17263d; color: var(--text-color); border-color: var(--border-color); }
+        body.dark-mode .text-dark,
+        body.dark-mode .navbar-brand { color: var(--text-color) !important; }
+        body.dark-mode .text-muted { color: var(--muted-text) !important; }
+        body.dark-mode .alert-light { background: #142238; color: var(--text-color); border-color: var(--border-color); }
 
         body {
             background-color: var(--bg-color);
@@ -275,6 +293,213 @@
             color: var(--muted-text) !important;
         }
 
+        /* Palette cohérente avec l’écran de connexion : bleu et blanc. */
+        :root {
+            --bg-color: #f4f8ff;
+            --text-color: #101828;
+            --card-bg: #ffffff;
+            --navbar-bg: #ffffff;
+            --primary-color: #0a4bc8;
+            --primary-soft: #eef4ff;
+            --border-color: #d8e5ff;
+            --muted-text: #475467;
+            --bs-primary: #0a4bc8;
+            --bs-primary-rgb: 10, 75, 200;
+        }
+
+        .btn-primary, .btn-success, .btn-info, .btn-warning,
+        .btn-outline-success, .btn-outline-info, .btn-outline-warning {
+            --bs-btn-color: #fff;
+            --bs-btn-bg: #0a4bc8;
+            --bs-btn-border-color: #0a4bc8;
+            --bs-btn-hover-color: #fff;
+            --bs-btn-hover-bg: #083999;
+            --bs-btn-hover-border-color: #083999;
+            --bs-btn-active-bg: #083999;
+            --bs-btn-active-border-color: #083999;
+            --bs-btn-disabled-bg: #0a4bc8;
+            --bs-btn-disabled-border-color: #0a4bc8;
+        }
+
+        .btn-outline-primary, .btn-outline-success, .btn-outline-info, .btn-outline-warning {
+            --bs-btn-color: #0a4bc8;
+            --bs-btn-bg: #fff;
+            --bs-btn-border-color: #bfd4ff;
+            --bs-btn-hover-color: #083999;
+            --bs-btn-hover-bg: #eef4ff;
+            --bs-btn-hover-border-color: #8eb2fb;
+        }
+
+        .bg-dark, .card-header.bg-dark {
+            background-color: #0a4bc8 !important;
+        }
+
+        .table-responsive { border-color: var(--border-color); }
+        .form-control, .form-select, textarea {
+            border-color: #c9dbff;
+            border-radius: 10px;
+        }
+        .form-control:focus, .form-select:focus, textarea:focus {
+            border-color: #6f97eb;
+            box-shadow: 0 0 0 .2rem rgba(10, 75, 200, .16);
+        }
+
+        /* En-têtes de pages, cartes et fenêtres : déclinaison du thème bleu et blanc. */
+        .content h1, .content h2, .content h3,
+        .content .modal-title, .content .card-header {
+            color: #0a4bc8;
+        }
+        .content .card-header {
+            background-color: #eef4ff !important;
+            border-color: #d8e5ff;
+        }
+        .content .modal-header {
+            background-color: #eef4ff;
+            border-bottom-color: #d8e5ff;
+        }
+        .content .queue-hero h1,
+        .content .queue-list-header h2 { color: #0a4bc8 !important; }
+
+        /* BarberPro: identité bleu nuit, bleu électrique et orange */
+        :root {
+            --bg-color: #f3f6fc;
+            --text-color: #0a1730;
+            --card-bg: #ffffff;
+            --navbar-bg: rgba(255,255,255,.94);
+            --primary-color: #0b4ecb;
+            --primary-soft: #eaf1ff;
+            --border-color: #dce5f3;
+            --muted-text: #58677f;
+            --brand-navy: #071a38;
+            --brand-blue: #0b4ecb;
+            --brand-orange: #ff9200;
+            --bs-primary: #0b4ecb;
+            --bs-primary-rgb: 11,78,203;
+        }
+
+        body {
+            background:
+                radial-gradient(ellipse at 92% 0%, rgba(11,78,203,.07), transparent 34rem),
+                linear-gradient(180deg, #f7f9fd 0%, #eff3f9 100%);
+            color: var(--text-color);
+            font-family: "Manrope", "Inter", "Segoe UI", sans-serif;
+            letter-spacing: -.01em;
+        }
+
+        .content {
+            background: transparent !important;
+            padding-top: 28px;
+        }
+
+        .content h1, .content h2, .content h3, .content h4, .content h5 {
+            color: #0a1730;
+            letter-spacing: -.035em;
+            font-weight: 800;
+        }
+
+        #mainNavbar {
+            background: var(--navbar-bg) !important;
+            border-bottom: 1px solid rgba(220,229,243,.9);
+            box-shadow: 0 8px 24px rgba(7,26,56,.06);
+            backdrop-filter: blur(16px);
+        }
+
+        #mainNavbar .navbar-brand { color: var(--brand-navy) !important; }
+        #mainNavbar .navbar-brand img { box-shadow: 0 0 0 2px rgba(255,146,0,.72); }
+        #mainNavbar #toggleThemeBtn {
+            border-color: rgba(255,146,0,.45);
+            color: #a95700;
+            transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+        }
+        #mainNavbar #toggleThemeBtn:hover { transform: translateY(-2px); background:#fff4e5; box-shadow:0 6px 16px rgba(255,146,0,.16); }
+
+        .card, .dash-card, .queue-current, .queue-list, .queue-history,
+        .modal-content, .dropdown-menu {
+            border-color: var(--border-color) !important;
+            box-shadow: 0 10px 30px rgba(7,26,56,.07);
+            transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+        }
+        .card:hover, .dash-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 36px rgba(7,26,56,.11);
+            border-color: rgba(11,78,203,.2) !important;
+        }
+        .card-header, .content .card-header {
+            color: var(--brand-navy) !important;
+            background: linear-gradient(110deg,#f5f8ff,#fff) !important;
+            border-bottom: 1px solid var(--border-color) !important;
+        }
+
+        .btn {
+            border-radius: 10px;
+            font-weight: 700;
+            transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn-primary {
+            --bs-btn-bg: #0b4ecb;
+            --bs-btn-border-color: #0b4ecb;
+            --bs-btn-hover-bg: #083b9d;
+            --bs-btn-hover-border-color: #083b9d;
+            --bs-btn-active-bg: #072f7e;
+            box-shadow: 0 5px 14px rgba(11,78,203,.2);
+        }
+        .btn-warning, .btn-outline-warning {
+            --bs-btn-bg: #ff9200;
+            --bs-btn-border-color: #ff9200;
+            --bs-btn-color: #172033;
+            --bs-btn-hover-bg: #e77e00;
+            --bs-btn-hover-border-color: #e77e00;
+            --bs-btn-hover-color: #101828;
+        }
+        .btn-outline-primary { --bs-btn-color:#0b4ecb; --bs-btn-border-color:#b9cdf5; --bs-btn-hover-bg:#eaf1ff; --bs-btn-hover-color:#083b9d; }
+
+        .form-control, .form-select, textarea {
+            border-color: #d5dfed;
+            border-radius: 10px;
+            transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+        }
+        .form-control:focus, .form-select:focus, textarea:focus {
+            border-color: #5d8de5;
+            box-shadow: 0 0 0 .22rem rgba(11,78,203,.13);
+        }
+
+        .table-responsive { border-color: var(--border-color); box-shadow: 0 7px 22px rgba(7,26,56,.035); }
+        .table { --bs-table-border-color:#e8edf5; --bs-table-striped-bg:#f7f9fc; --bs-table-hover-bg:#f0f5ff; }
+        .table thead th { color:#34445f !important; background:#f2f5fa !important; font-size:.78rem; font-weight:800; letter-spacing:.035em; text-transform:uppercase; }
+        .table tbody tr { transition: background-color .16s ease; }
+        .badge { font-weight:700; letter-spacing:.01em; }
+        .alert { border-radius:12px; }
+
+        .content > *, .content .card, .content .dash-card,
+        .content .queue-current, .content .queue-count, .content .kpi-card {
+            animation: barberpro-enter .48s cubic-bezier(.2,.7,.25,1) both;
+        }
+        .content > *:nth-child(2) { animation-delay:.05s; }
+        .content > *:nth-child(3) { animation-delay:.1s; }
+        @keyframes barberpro-enter { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+        :focus-visible { outline:3px solid rgba(255,146,0,.68); outline-offset:2px; }
+
+        body.dark-mode {
+            --bg-color:#071326;
+            --text-color:#e8eef8;
+            --card-bg:#0d1c33;
+            --navbar-bg:rgba(7,19,38,.95);
+            --border-color:#233654;
+            --muted-text:#a8b6ca;
+            background:radial-gradient(ellipse at 90% 0%,rgba(11,78,203,.18),transparent 34rem),#071326;
+        }
+        body.dark-mode .content h1, body.dark-mode .content h2, body.dark-mode .content h3,
+        body.dark-mode .content h4, body.dark-mode .content h5 { color:#edf3ff !important; }
+        body.dark-mode .content .card-header { color:#edf3ff !important; background:#12243e !important; }
+        body.dark-mode .table thead th { color:#edf3ff !important; background:#12243e !important; }
+        body.dark-mode .table-responsive { background:#0d1c33; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+        }
+
         @media (max-width: 991.98px) {
             .content {
                 margin-left: 0;
@@ -291,6 +516,45 @@
                 border-radius: 12px;
             }
         }
+
+        /* Thème clair et lisible partagé par toutes les pages. */
+        :root {
+            --bg-color: #f7f8fa;
+            --text-color: #10213b;
+            --card-bg: #fff;
+            --navbar-bg: #fff;
+            --primary-color: #f46a0b;
+            --primary-soft: #fff1e7;
+            --border-color: #e3e9f1;
+            --muted-text: #66758b;
+            --brand-navy: #10213b;
+            --brand-orange: #f46a0b;
+            --bs-primary: #f46a0b;
+            --bs-primary-rgb: 244,106,11;
+        }
+        body { background:#f7f8fa; color:#10213b; font-family:"Inter","Segoe UI",sans-serif; letter-spacing:0; }
+        .content { background:#f7f8fa !important; padding:34px 36px; }
+        #mainNavbar { min-height:76px; box-shadow:0 1px 0 rgba(16,33,59,.06); }
+        #mainNavbar .navbar-brand { color:#10213b !important; }
+        #mainNavbar .navbar-brand img { box-shadow:none; border:1px solid #e5eaf1; }
+        #mainNavbar #toggleThemeBtn { width:40px; height:40px; display:grid; place-items:center; border:1px solid #e3e9f1; color:#52627a; background:#fff; }
+        .content h1,.content h2,.content h3,.content h4,.content h5 { color:#10213b; letter-spacing:-.025em; }
+        .content h1 { font-size:clamp(1.55rem,2.5vw,2rem); }
+        .card,.dash-card,.queue-current,.queue-list,.queue-history,.modal-content,.dropdown-menu { border:1px solid #e3e9f1 !important; border-radius:14px; box-shadow:0 3px 12px rgba(16,33,59,.035); }
+        .card:hover,.dash-card:hover { transform:none; box-shadow:0 5px 16px rgba(16,33,59,.06); border-color:#d7e0eb !important; }
+        .card-header,.content .card-header { color:#10213b !important; background:#fff !important; }
+        .btn-primary,.btn-success,.btn-info,.btn-warning { --bs-btn-bg:#f46a0b; --bs-btn-border-color:#f46a0b; --bs-btn-color:#fff; --bs-btn-hover-bg:#db5905; --bs-btn-hover-border-color:#db5905; --bs-btn-hover-color:#fff; box-shadow:none; }
+        .btn-outline-primary { --bs-btn-color:#e85e08; --bs-btn-border-color:#f0b48c; --bs-btn-hover-bg:#fff1e7; --bs-btn-hover-color:#a94305; }
+        .table-responsive { border-color:#e3e9f1; box-shadow:none; }
+        .table { --bs-table-border-color:#e9edf2; --bs-table-striped-bg:#fafbfd; --bs-table-hover-bg:#fff7f2; }
+        .table thead th { color:#67768b !important; background:#f6f8fb !important; font-size:.74rem; }
+        .form-control,.form-select,textarea { border-color:#dce3ec; border-radius:9px; }
+        .form-control:focus,.form-select:focus,textarea:focus { border-color:#f3a06a; box-shadow:0 0 0 .2rem rgba(244,106,11,.12); }
+        body.dark-mode { --primary-color:#ff8a34; --primary-soft:#3a281d; --bs-primary:#ff8a34; --bs-primary-rgb:255,138,52; }
+        body.dark-mode .content { background:#071326 !important; }
+        body.dark-mode .card-header,body.dark-mode .content .card-header { background:#12243e !important; }
+        @media(max-width:991.98px) { .content { padding:74px 18px 24px; } }
+        @media(max-width:575.98px) { .content { padding:70px 12px 18px; } #mainNavbar { min-height:64px; } }
     </style>
 </head>
 
@@ -352,18 +616,24 @@
                 } else {
                     document.body.classList.remove("dark-mode");
                 }
+                if (toggleBtn) {
+                    const nextLabel = theme === "dark" ? "Activer le mode clair" : "Activer le mode sombre";
+                    toggleBtn.innerHTML = theme === "dark" ? "☀️" : "🌙";
+                    toggleBtn.setAttribute("aria-label", nextLabel);
+                    toggleBtn.title = nextLabel;
+                    toggleBtn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+                }
             }
 
             const savedTheme = localStorage.getItem("theme") || "light";
             applyTheme(savedTheme);
 
             if (toggleBtn) {
-                toggleBtn.innerHTML = savedTheme === "dark" ? "☀️" : "🌙";
-
                 toggleBtn.addEventListener("click", function () {
                     const isDark = document.body.classList.toggle("dark-mode");
-                    localStorage.setItem("theme", isDark ? "dark" : "light");
-                    toggleBtn.innerHTML = isDark ? "☀️" : "🌙";
+                    const nextTheme = isDark ? "dark" : "light";
+                    localStorage.setItem("theme", nextTheme);
+                    applyTheme(nextTheme);
                 });
             }
 

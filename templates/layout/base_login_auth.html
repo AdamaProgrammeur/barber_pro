@@ -18,7 +18,7 @@
             --card: #ffffff;
             --primary: #0a4bc8;
             --primary-strong: #083999;
-            --accent: #0f766e;
+            --accent: #ff9200;
         }
 
         * {
@@ -32,7 +32,7 @@
             color: var(--ink);
             background:
                 radial-gradient(900px 500px at -10% -10%, rgba(10, 75, 200, 0.18), transparent 60%),
-                radial-gradient(900px 450px at 110% 0%, rgba(15, 118, 110, 0.16), transparent 62%),
+                radial-gradient(900px 450px at 110% 0%, rgba(255, 146, 0, 0.13), transparent 62%),
                 linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
         }
 
@@ -58,7 +58,8 @@
 
         .brand-pane {
             background:
-                linear-gradient(160deg, #0a4bc8 0%, #0e5ad7 42%, #1671d9 100%);
+                radial-gradient(circle at 92% 12%, rgba(255,146,0,.32), transparent 26%),
+                linear-gradient(155deg, #06152f 0%, #0a2550 54%, #0b4ecb 100%);
             color: #eaf2ff;
             padding: 42px 34px;
             position: relative;
@@ -93,11 +94,12 @@
             width: 44px;
             height: 44px;
             border-radius: 12px;
-            background: rgba(255, 255, 255, 0.2);
+            background: linear-gradient(145deg, #ff9200, #ffb443);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: 1.2rem;
+            color: #10203a;
             margin-bottom: 16px;
         }
 
@@ -167,7 +169,7 @@
         }
 
         .btn-primary {
-            background-color: var(--primary);
+            background: linear-gradient(110deg, var(--primary), #1763df);
             border-color: var(--primary);
             border-radius: 10px;
             font-weight: 700;
@@ -177,6 +179,16 @@
         .btn-primary:hover {
             background-color: var(--primary-strong);
             border-color: var(--primary-strong);
+            transform: translateY(-2px);
+            box-shadow: 0 9px 20px rgba(10,75,200,.22);
+        }
+
+        .btn-outline-warning {
+            --bs-btn-color: #0a4bc8;
+            --bs-btn-border-color: #bfd4ff;
+            --bs-btn-hover-color: #083999;
+            --bs-btn-hover-bg: #eef4ff;
+            --bs-btn-hover-border-color: #8eb2fb;
         }
 
         .btn-soft {
@@ -190,7 +202,16 @@
         .btn-soft:hover {
             background: #e9f0ff;
             color: #083999;
+            transform: translateY(-1px);
         }
+
+        .auth-layout { animation: auth-arrive .65s cubic-bezier(.2,.7,.25,1) both; }
+        .auth-card { transition: transform .24s ease, box-shadow .24s ease; }
+        .auth-card:focus-within { box-shadow:0 20px 44px rgba(15,23,42,.12); }
+        .brand-points .point { transition:transform .2s ease, background .2s ease, border-color .2s ease; }
+        .brand-points .point:hover { transform:translateX(4px); background:rgba(255,146,0,.15); border-color:rgba(255,180,67,.4); }
+        @keyframes auth-arrive { from { opacity:0; transform:translateY(16px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
+        @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
 
         @media (max-width: 991px) {
             .auth-layout {

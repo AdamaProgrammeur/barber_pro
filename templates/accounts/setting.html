@@ -74,28 +74,7 @@ document.addEventListener("DOMContentLoaded", function() {
   const logoPreview = document.getElementById("logoPreview");
   const saveLogoBtn = document.getElementById("saveLogoBtn");
   const profileForm = document.getElementById("profileForm");
-  const toggleThemeBtn = document.getElementById("toggleThemeBtn");
   const token = localStorage.getItem("access_token");
-
-  // --- Theme toggle ---
-  const applyTheme = (theme) => {
-    if(theme === "dark"){
-      document.body.classList.add("dark-mode");
-      toggleThemeBtn.textContent = "☀️ Mode Clair";
-    } else {
-      document.body.classList.remove("dark-mode");
-      toggleThemeBtn.textContent = "🌙 Mode Sombre";
-    }
-  };
-
-  const savedTheme = localStorage.getItem("theme") || "light";
-  applyTheme(savedTheme);
-
-  toggleThemeBtn.addEventListener("click", () => {
-    const isDark = document.body.classList.toggle("dark-mode");
-    localStorage.setItem("theme", isDark ? "dark" : "light");
-    toggleThemeBtn.textContent = isDark ? "☀️ Mode Clair" : "🌙 Mode Sombre";
-  });
 
   // --- Pré-remplir formulaire avec les infos existantes ---
   const fillProfileForm = async () => {

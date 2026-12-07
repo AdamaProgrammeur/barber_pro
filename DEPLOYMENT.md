@@ -1,75 +1,34 @@
-# Guide de Déploiement - BarberPro sur Render
+# Mise en ligne de BarberPro sur Render
 
-## Fichiers de déploiement créés
+Le dépôt contient un Blueprint Render dans `render.yaml`. Il prépare un serveur Django, une base PostgreSQL et un disque persistant pour les logos et images des salons. Il ne crée pas de compte avec un mot de passe par défaut.
 
-✅ `render.yaml` - Configuration Render avec service web et base de données PostgreSQL
-✅ `Procfile` - Commande de démarrage pour Gunicorn
-✅ `runtime.txt` - Version Python 3.11.9
-✅ `deploy.sh` - Script de vérification pré-déploiement
+## Avant de créer les services
 
-## Variables d'environnement configurées
+1. Pousse le dépôt sur GitHub avec les changements que tu veux publier. Ne pousse jamais ton fichier `.env` ni des clés API.
+2. Crée un compte Render et ouvre **New + → Blueprint**.
+3. Connecte le dépôt `AdamaProgrammeur/barber_pro` et choisis la branche à publier.
+4. Examine les ressources et leur coût dans Render avant de cliquer sur **Apply**. Le Blueprint crée des ressources payantes pour garder les données et les fichiers des salons après redémarrage.
 
-- `SECRET_KEY` - Généré automatiquement par Render
-- `DEBUG=false` - Mode production
-- `ALLOWED_HOSTS` - Défini automatiquement par Render
-- `DATABASE_URL` - Fourni automatiquement par la base de données Render
+## Après le premier déploiement
 
-## Étapes de déploiement
+1. Dans Render, ouvre le service `barberpro`, puis **Shell**.
+2. Crée le compte administrateur de la plateforme :
 
-### 1. Préparation
-```bash
-# Vérifier que tout est en ordre
-./deploy.sh
-```
+   ```bash
+   python manage.py createsuperuser
+   ```
 
-### 2. Sur Render.com
-1. Connectez votre compte GitHub
-2. Cliquez sur "New +" → "Blueprint"
-3. Sélectionnez votre repository
-4. Render détectera `render.yaml` automatiquement
+3. Ouvre `/admin/` avec ce compte. Tu pourras approuver les salons inscrits et activer leur accès.
+4. Envoie aux salons l’adresse publique Render. Le responsable du salon choisit **Créer un compte**, renseigne les informations du salon, puis attend son approbation.
+5. Après approbation, l’admin du salon peut créer les comptes réceptionnistes et coiffeurs, les services et les postes.
 
-### 3. Configuration Blueprint
-- **Nom du service** : barberpro
-- **Branche** : main
-- **Commande de build** : `pip install -r requirements.txt`
-- **Commande de démarrage** : `python manage.py migrate && gunicorn gestion_coiffure.wsgi:application --bind 0.0.0.0:$PORT`
+## Paiements mobiles
 
-### 4. Base de données
-- PostgreSQL sera créée automatiquement
-- Les migrations s'exécuteront au premier démarrage
+Le site est configuré en mode test PayDunya. Pour recevoir de vrais paiements, ajoute les clés de production dans les variables secrètes du service Render, configure une URL de rappel HTTPS qui correspond au domaine publié et active les moyens Orange Money Mali et Moov Mali dans ton compte PayDunya.
 
-### 5. Déploiement
-- Cliquez sur "Create Blueprint"
-- Attendez 5-10 minutes
-- Votre app sera accessible à l'URL fournie
+## Notes d’exploitation
 
-## Après déploiement
-
-1. **Testez l'application** à l'URL Render
-2. **Connectez-vous avec le superuser automatique** :
-   - **Username** : `admin`
-   - **Password** : `admin123456`
-   - **Email** : `admin@barberpro.app`
-3. **Le superuser a automatiquement un salon "Salon BarberPro"**
-4. **Vous pouvez approuver les comptes utilisateur depuis l'interface admin**
-
-## Dépannage
-
-### Erreur de build
-- Vérifiez `requirements.txt`
-- Assurez-vous que toutes les dépendances sont listées
-
-### Erreur de base de données
-- Vérifiez que `DATABASE_URL` est défini
-- Les migrations doivent s'exécuter automatiquement
-
-### Erreur d'application
-- Vérifiez les logs Render
-- Testez localement avec `python manage.py check`
-
-## Support
-
-Si vous rencontrez des problèmes :
-1. Vérifiez les logs détaillés sur Render
-2. Testez localement avec les mêmes variables d'environnement
-3. Consultez la documentation Render pour les déploiements Django
+- Le domaine `onrender.com` fournit HTTPS. Un nom de domaine personnalisé peut être ajouté depuis Render.
+- La base PostgreSQL et le disque `/var/data` sont des services distincts ; conserve leurs sauvegardes.
+- Ne réactive pas le mode démo avec des identifiants partagés sur le site public.
+- N’utilise pas la base SQLite locale pour les données des salons en production.

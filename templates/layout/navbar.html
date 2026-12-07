@@ -1,115 +1,48 @@
 <nav id="mainNavbar" class="navbar navbar-expand-lg shadow-sm">
   <div class="container-fluid">
-
-    <!-- Logo + Nom salon -->
-    <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'dashboard_view' %}">
-      <img id="salonLogo"
-           src="/static/images/default_logo.png"
-           class="rounded-circle me-2"
-           style="width:40px;height:40px;object-fit:cover;">
-      <span id="salonName">BarberPro</span>
+    <a id="navbarHome" class="navbar-brand fw-bold" href="{% url 'dashboard_view' %}">
+      <span class="salon-brand-copy"><span class="salon-brand-name" id="salonName">BarberPro</span><small>Gestion du salon</small></span>
     </a>
 
-    <div class="ms-auto d-flex align-items-center flex-wrap justify-content-end gap-2" id="topActionBar">
-
-      <!-- Bouton Mode -->
-      <button id="toggleThemeBtn" class="btn btn-sm btn-outline-secondary">
-        🌙
+    <div id="topActionBar">
+      <button id="toggleThemeBtn" class="btn btn-sm btn-outline-secondary" type="button" aria-label="Activer le mode sombre" title="Activer le mode sombre">
+        <i class="bi bi-moon-stars"></i>
       </button>
-
-      <!-- Menus par rôle -->
-      <div id="adminMenu" style="display:none;">
-        <a href="/dashboard/" class="btn btn-sm btn-primary">Dashboard</a>
-      </div>
-
-      <div id="coiffeurMenu" style="display:none;">
-        <a href="/gestion_file/" class="btn btn-sm btn-warning">File</a>
-      </div>
-
-      <div id="receptionMenu" style="display:none;">
-        <a href="/clients_file/" class="btn btn-sm btn-success">Clients</a>
-      </div>
-
-
     </div>
+
+    <form id="headerLogout" method="post" action="{% url 'logout_page' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-right me-1"></i><span>Déconnexion</span></button>
+    </form>
   </div>
 </nav>
 
 <style>
-  #mainNavbar .navbar-brand span {
-    max-width: 160px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  @media (max-width: 575.98px) {
-    #mainNavbar .container-fluid {
-      padding-left: 8px;
-      padding-right: 8px;
-    }
-
-    #mainNavbar .navbar-brand {
-      margin-right: 0.25rem;
-      font-size: 0.95rem;
-    }
-
-    #mainNavbar .navbar-brand img {
-      width: 34px !important;
-      height: 34px !important;
-    }
-
-    #topActionBar {
-      gap: 0.35rem !important;
-    }
-
-    #topActionBar .btn {
-      font-size: 0.75rem;
-      padding: 0.25rem 0.5rem;
-    }
+  #mainNavbar { position:sticky; }
+  #mainNavbar .container-fluid { position:static; min-height:74px; }
+  #mainNavbar .navbar-brand { color:#10213b !important; min-width:0; }
+  #mainNavbar .salon-brand-copy { display:flex; flex-direction:column; line-height:1.15; }
+  #mainNavbar .salon-brand-name { max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #mainNavbar .salon-brand-copy small { color:#78869a; font-size:.72rem; font-weight:500; margin-top:4px; }
+  #topActionBar { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+  #mainNavbar #toggleThemeBtn { width:42px; height:42px; display:grid; place-items:center; border-color:#e3e9f1; color:#52627a; background:#fff; }
+  #mainNavbar #toggleThemeBtn:hover { color:#a95700; background:#fff4e5; border-color:#ffb443; }
+  body.dark-mode #mainNavbar .navbar-brand { color:#edf3ff !important; }
+  body.dark-mode #mainNavbar .salon-brand-copy small { color:#a8b6ca; }
+  body.dark-mode #mainNavbar #toggleThemeBtn,
+  body.dark-mode #headerLogout .btn { color:#d7e1f0; border-color:#2b405e; background:#12243e; }
+  body.dark-mode #headerLogout .btn:hover { color:#fecaca; border-color:#75404a; background:#321e2a; }
+  #headerLogout { margin-left:auto; }
+  #headerLogout .btn { border-color:#e3e9f1; color:#52627a; background:#fff; font-weight:600; }
+  #headerLogout .btn:hover { color:#a93232; border-color:#efc4c4; background:#fff7f7; }
+  @media(max-width:575.98px) {
+    #mainNavbar .container-fluid { position:static; min-height:64px; padding-left:60px; padding-right:10px; }
+    #mainNavbar .navbar-brand { margin:0; font-size:.88rem; }
+    #mainNavbar .salon-brand-name { max-width:115px; }
+    #mainNavbar .salon-brand-copy small { display:none; }
+    #mainNavbar #toggleThemeBtn { width:36px; height:36px; }
+    #headerLogout .btn { width:38px; height:38px; padding:0; display:grid; place-items:center; }
+    #headerLogout .btn span { display:none; }
+    #headerLogout .btn i { margin:0 !important; }
   }
 </style>
-
-<script>
-document.addEventListener("DOMContentLoaded", async () => {
-    const token = localStorage.getItem("access_token");
-    if (!token) return;
-
-    try {
-        const response = await fetch("/api/dashboard/", {
-            method: "GET",
-            headers: {
-                "Authorization": `Bearer ${token}`,
-                "Content-Type": "application/json"
-            }
-        });
-
-        if (!response.ok) throw new Error("Impossible de récupérer l'utilisateur connecté.");
-
-        const data = await response.json();
-        const user = data.user_connecte;
-
-        if (!user || !user.username) return;
-
-        // Mettre à jour le username
-        const usernameEl = document.getElementById("username");
-        if (usernameEl) usernameEl.textContent = user.username;
-
-        // Montre les menus selon le rôle
-        const role = user.role?.toUpperCase() || "";
-        const roleMenus = {
-            "ADMIN": "adminMenu",
-            "COIFFEUR": "coiffeurMenu",
-            "RECEPTIONNISTE": "receptionMenu"
-        };
-
-        Object.entries(roleMenus).forEach(([r, id]) => {
-            const el = document.getElementById(id);
-            if (el) el.style.display = (role === r) ? "block" : "none";
-        });
-
-    } catch (error) {
-        console.error("Erreur récupération utilisateur :", error);
-    }
-});
-</script>

@@ -1,7 +1,17 @@
 {% extends "layout/base.html" %}
 
 {% block content %}
-<h2>CRUD Clients</h2>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h2 class="mb-0">Clients</h2>
+    <div class="d-flex flex-wrap justify-content-end gap-2 ms-auto">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClientModal">
+            <i class="fa fa-plus"></i> Ajouter un client
+        </button>
+        <a class="btn btn-outline-primary" href="{% url 'crud_file_page' %}">
+            <i class="fa fa-list"></i> Gérer la file
+        </a>
+    </div>
+</div>
 
 <!-- Recherche dynamique -->
 <div class="row mb-3">
@@ -9,18 +19,6 @@
         <input type="text" id="searchInput" class="form-control" placeholder="Rechercher un client...">
     </div>
 </div>
-
-<!-- Boutons actions -->
-<div class="d-flex flex-wrap gap-2 mb-2">
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClientModal">
-        <i class="fa fa-plus"></i> Ajouter
-    </button>
-    <a class="btn btn-outline-primary" href="{% url 'crud_file_page' %}">
-        <i class="fa fa-list"></i> Gérer la file
-    </a>
-</div>
-
-
 
 <!-- Tableau des clients -->
 <div class="table-responsive">
@@ -50,8 +48,8 @@
                 <div class="modal-body">
                     <input type="text" class="form-control mb-2" id="addNom" placeholder="Nom" required>
                     <input type="text" class="form-control mb-2" id="addPrenom" placeholder="Prénom" required>
-                    <input type="text" class="form-control mb-2" id="addTelephone" placeholder="Téléphone" required>
-                    <input type="text" class="form-control mb-2" id="addAdresse" placeholder="Adresse" required>
+                    <input type="text" class="form-control mb-2" id="addTelephone" placeholder="Téléphone (facultatif)">
+                    <input type="text" class="form-control mb-2" id="addAdresse" placeholder="Adresse (facultatif)">
                     <div id="addError" class="text-danger"></div>
                 </div>
                 <div class="modal-footer">
@@ -74,8 +72,8 @@
                 <div class="modal-body">
                     <input type="text" class="form-control mb-2" id="editNom" placeholder="Nom" required>
                     <input type="text" class="form-control mb-2" id="editPrenom" placeholder="Prénom" required>
-                    <input type="text" class="form-control mb-2" id="editTelephone" placeholder="Téléphone" required>
-                    <input type="text" class="form-control mb-2" id="editAdresse" placeholder="Adresse" required>
+                    <input type="text" class="form-control mb-2" id="editTelephone" placeholder="Téléphone (facultatif)">
+                    <input type="text" class="form-control mb-2" id="editAdresse" placeholder="Adresse (facultatif)">
                     <div id="editError" class="text-danger"></div>
                     <input type="hidden" id="editClientId">
                 </div>
@@ -134,8 +132,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 <tr>
                     <td>${c.nom}</td>
                     <td>${c.prenom}</td>
-                    <td>${c.telephone}</td>
-                     <td>${c.adresse}</td>
+                    <td>${c.telephone || '—'}</td>
+                     <td>${c.adresse || '—'}</td>
 
                     <td>
                         <button class="btn btn-sm btn-warning" onclick="openEditModal(${c.id})">✏️</button>
@@ -149,6 +147,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 🔹 Validation téléphone
     function formatTelephone(value) {
         let numero = value.replace(/[\s\-]/g, '');
+        if (!numero) return '';
         if (!numero.startsWith("+223")) numero = "+223" + numero;
         return numero;
     }

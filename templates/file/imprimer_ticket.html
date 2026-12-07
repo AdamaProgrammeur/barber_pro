@@ -1,0 +1,386 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ticket {{ ticket.numero_ticket }} - {{ ticket.salon.nom }}</title>
+
+    <style>
+        :root {
+            --orange: #e85d04;
+            --orange-light: #fff3e8;
+            --navy: #172554;
+            --gray: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            background: radial-gradient(circle at 50% 0%, #fff0e2 0, #f5f7fb 38%, #edf2f8 100%);
+            font-family: Arial, sans-serif;
+            color: var(--navy);
+        }
+
+        .ticket {
+            width: 80mm;
+            max-width: 100%;
+            margin: auto;
+            padding: 20px 18px;
+            background: white;
+            border: 1px solid #e5eaf1;
+            border-top: 5px solid var(--orange);
+            border-radius: 16px;
+            box-shadow: 0 16px 42px rgba(23,37,84,.14);
+            animation: ticket-enter .45s cubic-bezier(.2,.8,.2,1) both;
+        }
+
+        @keyframes ticket-enter { from { opacity:0; transform:translateY(12px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+
+        .header {
+            text-align: center;
+        }
+
+        /* LOGO */
+        .logo-container {
+            width: 76px;
+            height: 76px;
+            margin: 2px auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 22px;
+            background: linear-gradient(145deg,#fff0e2,#fff8f2);
+            color: var(--orange);
+        }
+
+        .logo {
+            display: block;
+            width: 68px;
+            height: 68px;
+            max-width: 100%;
+            object-fit: contain;
+            object-position: center;
+        }
+
+        .salon-nom {
+            margin: 5px 0 7px;
+            font-size: 19px;
+            font-weight: 900;
+            text-transform: uppercase;
+            overflow-wrap: anywhere;
+        }
+
+        .salon-info {
+            color: var(--gray);
+            font-size: 10px;
+            line-height: 1.65;
+        }
+
+        .telephone {
+            color: var(--orange);
+            font-weight: bold;
+        }
+
+        .separateur {
+            margin: 18px 0;
+            border: 0;
+            border-top: 1px dashed #cbd5e1;
+        }
+
+        .bienvenue {
+            text-align: center;
+            color: var(--orange);
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .sous-titre {
+            margin-top: 8px;
+            text-align: center;
+            font-size: 10px;
+            color: var(--gray);
+        }
+
+        .numero {
+            margin: 18px 0;
+            padding: 18px 8px;
+            text-align: center;
+            background: var(--orange-light);
+            border: 2px solid #fed7aa;
+            border-radius: 12px;
+            color: var(--orange);
+            font-size: 40px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            box-shadow: inset 0 0 0 1px rgba(232,93,4,.08);
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .ligne {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 12px;
+        }
+
+        .ligne span {
+            color: var(--gray);
+        }
+
+        .ligne strong {
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .prix {
+            color: var(--orange);
+        }
+
+        .position {
+            margin: 20px 0;
+            padding: 16px;
+            background: var(--navy);
+            color: white;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .position small {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 10px;
+            color: #cbd5e1;
+        }
+
+        .position strong {
+            color: #93c5fd;
+            font-size: 30px;
+        }
+
+        .message {
+            margin-top: 20px;
+            text-align: center;
+            color: var(--gray);
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        .message strong {
+            color: var(--orange);
+        }
+
+        .footer {
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px dashed #cbd5e1;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 9px;
+            line-height: 1.7;
+        }
+
+        .bouton {
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+            background: var(--orange);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .ticket-label { display:inline-block; padding:5px 10px; border-radius:999px; background:#fff1e6; color:#b54708; font-size:9px; font-weight:800; letter-spacing:1.3px; }
+        .salon-contact { display:flex; flex-direction:column; gap:4px; margin-top:8px; }
+        .contact-line { display:flex; align-items:flex-start; justify-content:center; gap:6px; overflow-wrap:anywhere; }
+        .contact-icon { color:var(--orange); font-weight:800; }
+        .ticket-services { margin:12px 0; padding:4px 12px; background:#f8fafc; border-radius:10px; }
+        .ticket-services .ligne:last-child { border-bottom:0; }
+        .ticket-logo-fallback { width:64px; height:64px; }
+        .position { background:linear-gradient(135deg,#172554,#263b78); }
+        .position strong { color:#ffd2a8; }
+
+        /* IMPRESSION */
+        @media print {
+
+            @page {
+                size: 80mm auto;
+                margin: 3mm;
+            }
+
+            html, body {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                background: white;
+            }
+
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .ticket {
+                width: 100%;
+                max-width: none;
+                margin: 0;
+                padding: 10px 8px;
+                box-shadow: none;
+                border-radius: 0;
+                border: 0;
+                border-top: 3px solid var(--orange);
+                animation: none;
+            }
+
+            .logo-container {
+                width: 70px;
+                height: 70px;
+                margin: 2px auto 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .logo {
+                display: block;
+                width: 62px;
+                height: 62px;
+                object-fit: contain;
+                object-position: center;
+            }
+
+            .bouton {
+                display: none !important;
+            }
+
+            * {
+                animation: none !important;
+                transition: none !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="ticket">
+
+        {% if logo_url %}
+        <div class="logo-container">
+            <img class="logo" src="{{ logo_url }}" alt="Logo {{ ticket.salon.nom }}">
+        </div>
+        {% else %}
+        <div class="logo-container" aria-hidden="true">
+            <svg class="ticket-logo-fallback" viewBox="0 0 64 64" fill="none">
+                <path d="M19 16a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm26 0a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM23 28l27 23M41 28 14 51" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="19" cy="23" r="2" fill="currentColor"/><circle cx="45" cy="23" r="2" fill="currentColor"/>
+            </svg>
+        </div>
+        {% endif %}
+
+        <h1 class="salon-nom">{{ ticket.salon.nom }}</h1>
+
+        <div class="salon-info salon-contact">
+            <div class="contact-line"><span class="contact-icon">⌖</span><span>{{ ticket.salon.adresse|default:"Adresse non renseignée" }}</span></div>
+            <div class="contact-line"><span class="contact-icon">☎</span><span class="telephone">{{ ticket.salon.telephone|default:"Téléphone non renseigné" }}</span></div>
+
+            {% if ticket.salon.email %}
+                <div class="contact-line"><span class="contact-icon">✉</span><span>{{ ticket.salon.email }}</span></div>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <hr class="separateur">
+
+    <div class="bienvenue">BIENVENUE CHEZ NOUS</div>
+
+    <div class="sous-titre"><span class="ticket-label">VOTRE NUMÉRO DE TICKET</span></div>
+
+    <div class="numero">
+        {{ ticket.numero_ticket }}
+    </div>
+
+    <div class="section-title">Informations du client</div>
+
+    <div class="ligne">
+        <span>Client</span>
+        <strong>{{ ticket.client.nom }} {{ ticket.client.prenom }}</strong>
+    </div>
+
+    <div class="ticket-services">
+    {% for service in ticket.services_selectionnes %}
+    <div class="ligne">
+        <span>Prestation</span>
+        <strong>{{ service.nom }} · {{ service.prix }} FCFA</strong>
+    </div>
+    {% endfor %}
+    </div>
+
+    {% if ticket.coiffeur_nom %}
+    <div class="ligne">
+        <span>Coiffeur</span>
+        <strong>{{ ticket.coiffeur_nom }}</strong>
+    </div>
+    {% endif %}
+
+    <div class="ligne">
+        <span>Prix</span>
+        <strong class="prix">{{ ticket.prix_total }} FCFA</strong>
+    </div>
+
+    <div class="ligne">
+        <span>Date</span>
+        <strong>{{ ticket.heure_arrivee|date:"d/m/Y" }}</strong>
+    </div>
+
+    <div class="ligne">
+        <span>Heure d'arrivée</span>
+        <strong>{{ ticket.heure_arrivee|date:"H:i" }}</strong>
+    </div>
+
+    {% if position %}
+    <div class="position">
+        <small>VOTRE POSITION DANS LA FILE</small>
+        <strong>{{ position }}</strong>
+    </div>
+    {% endif %}
+
+    <div class="message">
+        Merci de votre confiance !<br>
+        <strong>Votre beauté, notre priorité.</strong><br>
+        Veuillez patienter, votre tour arrivera bientôt.
+    </div>
+
+    <div class="footer">
+        Ticket généré automatiquement par <strong>Barber Pro</strong>.<br>
+        Nous vous souhaitons un agréable moment !
+    </div>
+
+    <button class="bouton" onclick="window.print()">
+        🖨 IMPRIMER MON TICKET
+    </button>
+
+</div>
+
+</body>
+</html>

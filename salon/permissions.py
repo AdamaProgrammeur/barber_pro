@@ -10,10 +10,12 @@ def is_salon_active(user, salon=None):
         return True
 
     if salon is None:
-        user_salon = UserSalon.objects.select_related("salon").filter(user=user).first()
+        user_salon = UserSalon.objects.select_related("salon").filter(user=user, actif=True).first()
         if not user_salon:
             return False
         salon = user_salon.salon
+    elif not UserSalon.objects.filter(user=user, salon=salon, actif=True).exists():
+        return False
 
     if salon.status != Salon.STATUS_APPROVED:
         return False
