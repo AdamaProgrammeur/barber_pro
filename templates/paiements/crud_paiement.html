@@ -1,6 +1,29 @@
 {% extends "layout/base.html" %}
 
 {% block content %}
+<style>
+    #payment-receipt { display: none; }
+    @media print {
+        @page { margin: 3mm; }
+        body * { visibility: hidden !important; }
+        #payment-receipt, #payment-receipt * { visibility: visible !important; }
+        #payment-receipt {
+            display: block !important;
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 72mm;
+            color: #000 !important;
+            background: #fff !important;
+            font: 12px/1.4 Arial, sans-serif;
+        }
+        #payment-receipt h2, #payment-receipt p { margin: 3px 0; }
+        #payment-receipt h2 { text-align: center; font-size: 18px; }
+        #payment-receipt .receipt-center { text-align: center; }
+        #payment-receipt .receipt-line { border-top: 1px dashed #000; margin: 8px 0; }
+        #payment-receipt .receipt-total { font-size: 16px; font-weight: bold; }
+    }
+</style>
 <div class="container mt-4">
 
     <h3 class="mb-4">💳 Gestion des Paiements</h3>
@@ -76,6 +99,22 @@
 
     </div>
 </div>
+<section id="payment-receipt" aria-hidden="true">
+    <h2>BarberPro</h2>
+    <p class="receipt-center">REÇU DE PAIEMENT</p>
+    <div class="receipt-line"></div>
+    <p><strong>Date :</strong> <span id="receipt-date"></span></p>
+    <p><strong>Client :</strong> <span id="receipt-client"></span></p>
+    <p><strong>Service :</strong> <span id="receipt-service"></span></p>
+    <div class="receipt-line"></div>
+    <p><strong>Prix du service :</strong> <span id="receipt-price"></span> FCFA</p>
+    <p class="receipt-total">Payé maintenant : <span id="receipt-amount"></span> FCFA</p>
+    <p><strong>Total payé :</strong> <span id="receipt-paid"></span> FCFA</p>
+    <p><strong>Reste à payer :</strong> <span id="receipt-remaining"></span> FCFA</p>
+    <p><strong>Mode :</strong> <span id="receipt-mode"></span></p>
+    <div class="receipt-line"></div>
+    <p class="receipt-center">Merci de votre visite !</p>
+</section>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const token = localStorage.getItem("access_token");
@@ -161,6 +200,27 @@ document.addEventListener("DOMContentLoaded", function () {
         btnPaiement.disabled = false;
     }
 
+    function printPaymentReceipt(client, data, amount, mode) {
+        const paymentInfo = data.paiement_info || {};
+        const setReceipt = (id, value) => {
+            document.getElementById(id).textContent = value ?? "—";
+        };
+        const money = value => Number(value || 0).toLocaleString("fr-FR", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
+        });
+
+        setReceipt("receipt-date", new Date().toLocaleString("fr-FR"));
+        setReceipt("receipt-client", `${client.client_prenom || ""} ${client.client_nom || ""}`.trim());
+        setReceipt("receipt-service", client.service_nom);
+        setReceipt("receipt-price", money(client.prix_service));
+        setReceipt("receipt-amount", money(amount));
+        setReceipt("receipt-paid", money(paymentInfo.montant_paye));
+        setReceipt("receipt-remaining", money(paymentInfo.reste));
+        setReceipt("receipt-mode", modeSelect.options[modeSelect.selectedIndex].text);
+        window.print();
+    }
+
     // ------------------ Soumission Paiement ------------------
     document.getElementById("paiement-form").addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -192,6 +252,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 showAlert(data.error || "Erreur lors du paiement.");
                 return;
             }
+
+            const selectedClient = clientsData.find(c => c.id == clientId);
+            if (selectedClient) printPaymentReceipt(selectedClient, data, montant, mode);
 
             showAlert(
                 `Paiement enregistré. Montant payé : ${data.paiement_info.montant_paye}, reste : ${data.paiement_info.reste}`,
